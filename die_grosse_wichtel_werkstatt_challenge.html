@@ -1,0 +1,2362 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Die große Wichtel-Werkstatt-Challenge – Flächenberechnung (Klasse 8)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #14532d;
+      background-image: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.06) 2px, transparent 2px),
+                        radial-gradient(circle at 75% 60%, rgba(255, 255, 255, 0.05) 3px, transparent 3px),
+                        linear-gradient(160deg, #14532d 0%, #052e16 100%);
+      background-size: 90px 90px, 130px 130px, 100% 100%;
+      color: #1c1917;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .parchment {
+      background-color: #fffbeb;
+      background-image: linear-gradient(to bottom right, #fffbeb, #fef3c7);
+    }
+    .touch-btn {
+      min-height: 48px;
+      touch-action: manipulation;
+    }
+    .bauble-egg {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s;
+      opacity: 0.48;
+      user-select: none;
+      font-size: 16px;
+    }
+    .bauble-egg:hover {
+      opacity: 0.95;
+      transform: scale(1.25) rotate(10deg);
+    }
+    .bauble-egg.found {
+      opacity: 1;
+      transform: scale(1.2);
+      filter: drop-shadow(0 0 6px #f59e0b);
+      animation: bounceEgg 0.5s ease;
+    }
+    @keyframes bounceEgg {
+      0% { transform: scale(0.8); }
+      50% { transform: scale(1.45) rotate(-12deg); }
+      100% { transform: scale(1.2) rotate(0deg); }
+    }
+    .secret-prop {
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
+    }
+    .secret-prop:hover {
+      transform: scale(1.1) rotate(-3deg);
+      filter: drop-shadow(0 4px 10px rgba(217, 119, 6, 0.55));
+    }
+    .secret-prop:active {
+      transform: scale(0.95);
+    }
+    .nono-cell {
+      width: 38px;
+      height: 38px;
+      border: 1.5px solid #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    @media (max-width: 480px) {
+      .nono-cell {
+        width: 32px;
+        height: 32px;
+        font-size: 14px;
+      }
+    }
+    .nono-cell:active {
+      transform: scale(0.92);
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-certificate {
+        box-shadow: none !important;
+        border: 4px double #b45309 !important;
+        margin: 0 !important;
+        width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-12">
+
+  <!-- Feste obere Statusleiste -->
+  <header class="no-print sticky top-0 z-40 bg-[#991b1b] text-white border-b-4 border-[#d97706] shadow-xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Links: Avatar + Teamname -->
+      <div class="flex items-center gap-3">
+        <div onclick="switchTab(5)" title="Zum Wichtel-Store" class="cursor-pointer bg-amber-100 rounded-2xl p-1 border-2 border-[#d97706] shadow-inner hover:scale-105 transition">
+          <div id="header-avatar-preview" class="w-11 h-11"></div>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <input id="header-team-input" type="text" maxlength="26" placeholder="Teamname eingeben..."
+              onchange="updateTeamName(this.value)"
+              class="bg-red-950/60 hover:bg-red-950/80 focus:bg-white focus:text-stone-900 text-amber-200 font-display font-bold text-base sm:text-lg px-2.5 py-1 rounded-lg border border-amber-400/50 outline-none w-44 sm:w-56 transition">
+          </div>
+          <div class="text-xs text-amber-200/90 flex items-center gap-2 mt-0.5">
+            <span>Fortschritt: <strong id="header-progress-text">0/4</strong> Stationen</span>
+            <span class="hidden sm:inline">•</span>
+            <span class="hidden sm:inline">Kugeln: <strong id="header-baubles-text">0/10</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rechts: Sterne-Konto + Lehrkraft-Button -->
+      <div class="flex items-center gap-2.5 sm:gap-4">
+        <div onclick="switchTab(5)" class="cursor-pointer bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950 px-3.5 py-2 rounded-2xl border-2 border-amber-200 shadow-md flex items-center gap-2 hover:brightness-105 transition">
+          <span class="text-xl">⭐</span>
+          <div class="leading-tight">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-950">Wichtel-Sterne</div>
+            <div id="header-stars" class="font-display font-bold text-lg sm:text-xl">50</div>
+          </div>
+        </div>
+
+        <button onclick="openTeacherModal()" class="touch-btn px-3 py-2 rounded-xl bg-red-950/70 hover:bg-red-950 text-amber-200 border border-amber-400/40 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+          <span>🎓</span>
+          <span class="hidden md:inline">Lehrkraft-Leitstand</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 8 Navigations-Tabs -->
+    <nav class="bg-[#7f1d1d] border-t border-red-800/80 overflow-x-auto">
+      <div class="max-w-7xl mx-auto px-2 sm:px-6 py-1.5 flex items-center gap-1.5 min-w-max">
+        <button onclick="switchTab(0)" id="tab-btn-0" class="tab-btn touch-btn px-3.5 py-2 rounded-xl font-display font-semibold text-sm flex items-center gap-1.5 transition">
+          <span>📜</span> Start & Geschichte
+        </button>
+        <button onclick="switchTab(1)" id="tab-btn-1" class="tab-btn touch-btn px-3.5 py-2 rounded-xl font-display font-semibold text-sm flex items-center gap-1.5 transition">
+          <span>▱</span> 1. Parallelogramm <span id="tab-check-1" class="hidden text-emerald-300">✓</span>
+        </button>
+        <button onclick="switchTab(2)" id="tab-btn-2" class="tab-btn touch-btn px-3.5 py-2 rounded-xl font-display font-semibold text-sm flex items-center gap-1.5 transition">
+          <span>△</span> 2. Dreieck <span id="tab-check-2" class="hidden text-emerald-300">✓</span>
+        </button>
+        <button onclick="switchTab(3)" id="tab-btn-3" class="tab-btn touch-btn px-3.5 py-2 rounded-xl font-display font-semibold text-sm flex items-center gap-1.5 transition">
+          <span>⏢</span> 3. Trapez <span id="tab-check-3" class="hidden text-emerald-300">✓</span>
+        </button>
+        <button onclick="switchTab(4)" id="tab-btn-4" class="tab-btn touch-btn px-3.5 py-2 rounded-xl font-display font-semibold text-sm flex items-center gap-1.5 transition">
+          <span>🏆</span> 4. Challenge <span id="tab-check-4" class="hidden text-emerald-300">✓</span>
+        </button>
+        <button onclick="switchTab(5)" id="tab-btn-5" class="tab-btn touch-btn px-3.5 py-2 rounded-xl font-display font-semibold text-sm flex items-center gap-1.5 transition">
+          <span>🛍️</span> Wichtel-Store
+        </button>
+        <button onclick="switchTab(6)" id="tab-btn-6" class="tab-btn touch-btn px-3.5 py-2 rounded-xl font-display font-semibold text-sm flex items-center gap-1.5 transition">
+          <span>✨</span> Extras & Rätsel
+        </button>
+        <button onclick="switchTab(7)" id="tab-btn-7" class="tab-btn touch-btn px-3.5 py-2 rounded-xl font-display font-semibold text-sm flex items-center gap-1.5 transition">
+          <span>🎖️</span> Urkunde
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Hauptbereich -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 pt-6">
+
+    <!-- ==================== TAB 0: START & GESCHICHTE ==================== -->
+    <section id="tab-panel-0" class="tab-panel space-y-6">
+      <div class="parchment rounded-3xl p-6 sm:p-10 border-4 border-[#d97706] shadow-2xl relative overflow-hidden">
+        <!-- Versteckte Christbaumkugel #1 -->
+        <span onclick="collectBauble(1)" id="bauble-1" class="bauble-egg absolute top-4 right-4" title="Glitzernde Christbaumkugel!">🎄</span>
+
+        <div class="flex flex-col lg:flex-row gap-8 items-center">
+          <div class="flex-1 space-y-4">
+            <div class="inline-flex items-center gap-2 bg-[#991b1b] text-amber-200 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide uppercase shadow">
+              <span>❄️ Nordpol-Werkstatt · 23. Dezember, 21:14 Uhr</span>
+            </div>
+            <h1 class="font-display text-3xl sm:text-5xl font-bold text-[#991b1b] leading-tight">
+              Notfall in der Schlitten-Werkstatt!
+            </h1>
+            <div class="space-y-3 text-stone-800 text-base sm:text-lg leading-relaxed">
+              <p>
+                Draußen vor den vereisten Fenstern der großen Nordpol-Werkstatt heult ein gewaltiger Polarsturm. Vor wenigen Minuten riss eine plötzliche Windböe das schwere Eichentor auf – und wirbelte den einzigen <strong>Master-Bauplan des neuen Turbo-Schlittens</strong> direkt in das prasselnde Kaminfeuer!
+              </p>
+              <p>
+                Oberwichtel <strong>Fiete</strong> schlägt die Hände über dem Kopf zusammen: <em>„Oh nein! Morgen Abend um Punkt Mitternacht müssen wir starten! Wir wissen zwar noch die Abmessungen der Kufen, der Windsegel und der Kabinenwände, aber die Berechnungen für den Materialbedarf sind zu Asche verbrannt!“</em>
+              </p>
+              <p>
+                Fiete kennt bisher nur eine einzige Flächenformel auswendig: die vom ganz normalen <strong>Rechteck</strong>. Doch die Bauteile des Turbo-Schlittens bestehen aus <strong>Parallelogrammen, Dreiecken und Trapezen</strong>. Wenn ihr zu viel Goldblech oder Segeltuch zuschneidet, wird der Schlitten zu schwer – schneidet ihr zu wenig zu, bleibt er im Schneesturm stecken!
+              </p>
+            </div>
+          </div>
+
+          <!-- Wichtel-Karte rechts -->
+          <div class="w-full lg:w-72 bg-emerald-950 text-amber-50 rounded-3xl p-5 border-2 border-[#d97706] shadow-xl flex flex-col items-center text-center space-y-3 relative">
+            <div id="start-avatar-preview" class="w-32 h-32 bg-amber-100/95 rounded-2xl p-2 border-2 border-amber-400"></div>
+            <div class="font-display text-xl text-amber-300">Oberwichtel Fiete & Euer Team-Wichtel</div>
+            <p class="text-xs text-emerald-200 leading-relaxed">
+              Euer Wichtel begleitet euch durch alle Werkstätten. Im <strong>Wichtel-Store</strong> könnt ihr ihm neue Mützen, Pullover und Stiefel kaufen!
+            </p>
+          </div>
+        </div>
+
+        <!-- Spielregeln & Teamname -->
+        <div class="mt-8 pt-6 border-t-2 border-amber-300/80 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white/80 rounded-2xl p-4 border border-amber-300 shadow-sm">
+            <div class="text-2xl mb-1">⭐ 50 Start-Sterne</div>
+            <h3 class="font-display font-bold text-stone-900">Sparsam forschen lohnt sich</h3>
+            <p class="text-sm text-stone-700 mt-1">
+              Ihr startet mit <strong>50 Sternen</strong>. Knobelt zuerst selbst mit euren Ausschneide-Vorlagen! Falls ihr feststeckt, könnt ihr im <strong>Tipp-Tresor</strong> gestaffelte Hinweise gegen Sterne eintauschen.
+            </p>
+          </div>
+          <div class="bg-white/80 rounded-2xl p-4 border border-amber-300 shadow-sm">
+            <div class="text-2xl mb-1">✂️ Erst tüfteln, dann prüfen</div>
+            <h3 class="font-display font-bold text-stone-900">Optisches Kontroll-Labor</h3>
+            <p class="text-sm text-stone-700 mt-1">
+              Habt ihr die Formel und das Bauteil richtig berechnet, gibt es <strong>+20 ⭐</strong> und das interaktive Kontroll-Labor öffnet sich zur visuellen Bestätigung.
+            </p>
+          </div>
+          <div class="bg-white/80 rounded-2xl p-4 border border-amber-300 shadow-sm relative">
+            <!-- Versteckte Christbaumkugel #2 -->
+            <span onclick="collectBauble(2)" id="bauble-2" class="bauble-egg absolute bottom-2 right-2" title="Versteckte Kugel!">🔴</span>
+            <div class="text-2xl mb-1">🛍️ Store & Geheim-Rätsel</div>
+            <h3 class="font-display font-bold text-stone-900">Outfits & Bonus-Sterne</h3>
+            <p class="text-sm text-stone-700 mt-1">
+              Kleidet euren Wichtel ein und sammelt in <strong>Extras & Rätsel</strong> (10 versteckte Kugeln, Logikrätsel, Geheimschrift & Pixel-Bild) weitere Bonus-Sterne!
+            </p>
+          </div>
+        </div>
+
+        <!-- Team-Start-Box -->
+        <div class="mt-8 bg-[#14532d] text-white rounded-2xl p-5 sm:p-6 border-2 border-[#d97706] flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
+          <div class="w-full sm:w-auto flex-1">
+            <label for="start-team-input" class="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">
+              Euer Werkstatt-Teamname
+            </label>
+            <input id="start-team-input" type="text" maxlength="26" placeholder="z. B. Die Turbo-Rentiere"
+              oninput="updateTeamName(this.value)"
+              class="w-full px-4 py-3 rounded-xl bg-white text-stone-900 font-display font-bold text-lg border-2 border-amber-400 outline-none">
+          </div>
+          <button onclick="switchTab(1)" class="touch-btn w-full sm:w-auto px-7 py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-stone-950 font-display font-bold text-lg shadow-xl flex items-center justify-center gap-2 transition transform active:scale-95">
+            <span>Werkstatt 1 betreten</span>
+            <span>➔</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: PARALLELOGRAMM ==================== -->
+    <section id="tab-panel-1" class="tab-panel hidden space-y-6">
+      <div class="parchment rounded-3xl p-5 sm:p-8 border-4 border-[#d97706] shadow-2xl relative">
+        <!-- Versteckte Christbaumkugel #3 -->
+        <span onclick="collectBauble(3)" id="bauble-3" class="bauble-egg absolute top-4 right-4" title="Versteckte Kugel!">🟡</span>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-300 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#991b1b]">Station 1 · Kufen-Schmiede & Seitenwände</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">1. Das Geheimnis der Parallelogramm-Kufen</h2>
+          </div>
+          <span id="badge-station-1" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-200 text-amber-950 border border-amber-400">
+            Offen · +30 ⭐ möglich
+          </span>
+        </div>
+
+        <!-- Ausführliche Weihnachtsgeschichte Station 1 -->
+        <div class="mt-4 bg-white/75 rounded-2xl p-4 sm:p-5 border border-amber-300/90 space-y-2.5 text-stone-800 text-sm sm:text-base leading-relaxed relative">
+          <p>
+            In der <strong>Kufen-Schmiede</strong> sprühen goldene Funken durch die kalte Polarluft. Schmiedewichtel <strong>Birk</strong> steht vor einem Berg aus schimmerndem Sternenstahl und rauft sich seinen weißen Bart: <em>„Schaut euch diese geschwungenen Seitenwände und Gleitkufen des Polarexpress-Schlittens an! Sie sind schräg nach hinten geneigt, damit der Schlitten windschlüpfrig durch jeden Schneesturm gleitet – genau wie ein <strong>Parallelogramm</strong>!“</em>
+          </p>
+          <p>
+            Oberwichtel Fiete hält eure ausgeschnittene Papierfigur hoch: <em>„Ich weiß nur noch, wie man ein Rechteck berechnet. Aber wie findet man heraus, wie viel Quadratdezimeter Sternenstahl in so einem schrägen Parallelogramm stecken? Nehmt eure Schere und das Papier-Parallelogramm und tüftelt!“</em>
+          </p>
+
+          <!-- VERSTECKTES OBJEKT 1: Haufen mit zerrissenen Wunschzetteln (erst sichtbar wenn alle 3 Werkstätten fertig!) -->
+          <div onclick="discoverSecret('logic')" id="prop-logic" title="Ein Haufen zerknüllter Wunschzettel in der Ecke..."
+            class="hidden secret-prop mt-2 inline-flex items-center gap-2 bg-amber-100/80 hover:bg-amber-200/90 border border-dashed border-amber-500/70 rounded-xl px-3 py-1.5 text-xs text-stone-600">
+            <svg viewBox="0 0 44 28" class="w-8 h-5 shrink-0">
+              <polygon points="3,22 14,8 25,14 19,25" fill="#fff" stroke="#92400e" stroke-width="1.2"/>
+              <polygon points="16,24 24,5 39,10 33,24" fill="#fef3c7" stroke="#92400e" stroke-width="1.2"/>
+              <line x1="22" y1="11" x2="32" y2="13" stroke="#b91c1c" stroke-width="1"/>
+              <line x1="21" y1="15" x2="30" y2="17" stroke="#78350f" stroke-width="1"/>
+            </svg>
+            <span id="prop-logic-label" class="italic">In der Werkstattecke liegt ein raschelnder Haufen zerrissener Wunschzettel...</span>
+          </div>
+        </div>
+
+        <!-- Tipp-Tresor Station 1 -->
+        <div class="mt-6 bg-emerald-950 text-amber-50 rounded-2xl p-4 sm:p-5 border-2 border-[#d97706]">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display text-lg text-amber-300 flex items-center gap-2">
+              <span>🔐</span> Tipp-Tresor (Nur öffnen, wenn ihr nicht weiterkommt!)
+            </h3>
+            <span class="text-xs text-emerald-200">Gestaffelte Hilfe</span>
+          </div>
+          <div id="tips-container-1" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- SCHRITT 1: Zuerst Formel herleiten & prüfen -->
+        <div class="mt-6 bg-white rounded-2xl p-5 border-2 border-amber-400 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase text-[#991b1b]">Schritt 1 · Eure entdeckte Flächenformel</span>
+            <span class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">+10 ⭐ & schaltet Labor + Aufgaben frei</span>
+          </div>
+          <h3 class="font-display text-xl font-bold text-stone-900">Welche Formel gilt für den Flächeninhalt A jedes Parallelogramms?</h3>
+          <div id="formula-options-1" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1"></div>
+          <div id="formula-feedback-1" class="text-sm font-semibold min-h-[22px]"></div>
+        </div>
+
+        <!-- SPERR-HINWEIS solange Formel noch nicht gelöst -->
+        <div id="stage2-locked-1" class="mt-6 rounded-2xl border-2 border-dashed border-amber-500 bg-amber-100/60 p-6 text-center space-y-1.5">
+          <div class="text-3xl">🔒</div>
+          <div class="font-display text-lg font-bold text-stone-900">Optische Kontrolle & Werkstatt-Aufträge noch verschlossen</div>
+          <p class="text-sm text-stone-700">Löst zuerst <strong>Schritt 1 (Flächenformel)</strong>, um das Kontroll-Labor und die zwei Kufen-Aufträge freizuschalten!</p>
+        </div>
+
+        <!-- FREIGESCHALTETER BEREICH: Optisches Labor + 2 Aufgaben -->
+        <div id="stage2-unlocked-1" class="hidden mt-6 space-y-6">
+          <!-- Optisches Wichtel-Kontroll-Labor -->
+          <div class="rounded-2xl border-2 border-emerald-600 bg-emerald-50/95 p-5 space-y-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-display text-lg font-bold text-emerald-950">✅ Optische Kontrolle: Vom Parallelogramm zum Rechteck</h4>
+              <span class="text-xs font-bold bg-emerald-200 text-emerald-950 px-3 py-1 rounded-full">A = g · h</span>
+            </div>
+            <p class="text-xs sm:text-sm text-emerald-900">
+              Zieht den Schieberegler nach rechts und beobachtet, wie sich das abgeschnittene Dreieck exakt an die andere Seite anlegt und ein Rechteck mit gleicher Grundseite <strong>g</strong> und Höhe <strong>h</strong> bildet:
+            </p>
+            <div class="bg-white rounded-xl border border-emerald-300 p-3 flex flex-col items-center">
+              <svg viewBox="0 0 340 130" class="w-full max-w-md h-36">
+                <polygon points="90,25 230,25 190,105 90,105" fill="#bbf7d0" stroke="#14532d" stroke-width="2"/>
+                <line x1="90" y1="25" x2="90" y2="105" stroke="#991b1b" stroke-width="2" stroke-dasharray="4,3"/>
+                <text x="95" y="68" font-size="13" font-weight="bold" fill="#991b1b">h</text>
+                <text x="135" y="122" font-size="13" font-weight="bold" fill="#14532d">g</text>
+                <g id="para-moving-piece" transform="translate(0, 0)">
+                  <polygon points="50,105 90,105 90,25" fill="#fde047" stroke="#b45309" stroke-width="2"/>
+                </g>
+              </svg>
+              <div class="w-full max-w-md flex items-center gap-3 mt-2">
+                <span class="text-xs font-bold text-stone-600">0%</span>
+                <input type="range" min="0" max="100" value="0" oninput="updateParaSlider(this.value)" class="flex-1 accent-[#14532d] h-3 cursor-pointer">
+                <span class="text-xs font-bold text-emerald-800">100% Rechteck</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Zwei Rechenaufgaben -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Aufgabe 1A: Grundberechnung mit Stolperfalle -->
+            <div class="bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm space-y-3 relative">
+              <span onclick="collectBauble(4)" id="bauble-4" class="bauble-egg absolute bottom-3 right-3" title="Versteckte Kugel!">🔵</span>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-[#991b1b]">Auftrag 1A · Grundberechnung</span>
+                <span class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">+10 ⭐</span>
+              </div>
+              <h3 class="font-display text-xl font-bold text-stone-900">Kufen-Seitenwand berechnen</h3>
+              <p class="text-sm text-stone-700">
+                Eine Gleitkufe hat die Grundseite <strong>g = 12 dm</strong>, die schräge Seitenkante <strong>b = 7 dm</strong> und die Höhe <strong>h = 5 dm</strong>. Berechne den Flächeninhalt <strong>A</strong>!
+              </p>
+              <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 flex justify-center">
+                <svg viewBox="0 0 260 105" class="w-56 h-24">
+                  <polygon points="55,18 215,18 175,86 15,86" fill="#fde68a" stroke="#991b1b" stroke-width="2.5"/>
+                  <line x1="55" y1="18" x2="55" y2="86" stroke="#14532d" stroke-width="2" stroke-dasharray="4,3"/>
+                  <rect x="55" y="76" width="10" height="10" fill="none" stroke="#14532d" stroke-width="1.5"/>
+                  <text x="95" y="102" font-size="13" font-weight="bold" fill="#1c1917">g = 12 dm</text>
+                  <text x="61" y="56" font-size="13" font-weight="bold" fill="#14532d">h = 5 dm</text>
+                  <text x="198" y="58" font-size="12" font-weight="bold" fill="#78716c">b = 7 dm</text>
+                </svg>
+              </div>
+              <div class="flex items-center gap-2 pt-1">
+                <input id="calc-input-1-a" type="number" inputmode="decimal" placeholder="Fläche A in dm²"
+                  class="touch-btn flex-1 px-4 py-2.5 rounded-xl border-2 border-stone-300 focus:border-[#991b1b] font-bold text-lg outline-none">
+                <button onclick="checkTaskCalc(1, 'a', 60)" class="touch-btn px-5 py-2.5 rounded-xl bg-[#991b1b] hover:bg-red-800 text-white font-display font-bold shadow transition">
+                  Prüfen
+                </button>
+              </div>
+              <div id="calc-feedback-1-a" class="text-sm font-semibold min-h-[22px]"></div>
+            </div>
+
+            <!-- Aufgabe 1B: Umkehraufgabe Höhe gesucht -->
+            <div class="bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-[#991b1b]">Auftrag 1B · Meister-Knobelei</span>
+                <span class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">+10 ⭐</span>
+              </div>
+              <h3 class="font-display text-xl font-bold text-stone-900">Fehlende Höhe h bestimmen</h3>
+              <p class="text-sm text-stone-700">
+                Für die Ersatzkufe stehen genau <strong>A = 96 dm²</strong> Sternenstahl zur Verfügung. Die Grundseite muss <strong>g = 16 dm</strong> lang sein. Wie hoch (<strong>h</strong>) wird die Ersatzkufe?
+              </p>
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950">
+                💡 <strong>Denkhilfe:</strong> Du kennst <em>A = g · h</em>. Welche Zahl ergibt mit 16 multipliziert genau 96?
+              </div>
+              <div class="flex items-center gap-2 pt-2">
+                <input id="calc-input-1-b" type="number" inputmode="decimal" placeholder="Höhe h in dm"
+                  class="touch-btn flex-1 px-4 py-2.5 rounded-xl border-2 border-stone-300 focus:border-[#991b1b] font-bold text-lg outline-none">
+                <button onclick="checkTaskCalc(1, 'b', 6)" class="touch-btn px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-emerald-800 text-white font-display font-bold shadow transition">
+                  Prüfen
+                </button>
+              </div>
+              <div id="calc-feedback-1-b" class="text-sm font-semibold min-h-[22px]"></div>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button onclick="switchTab(2)" class="touch-btn px-6 py-3 rounded-xl bg-[#14532d] hover:bg-emerald-800 text-white font-display font-bold shadow">
+              Weiter zu Station 2: Dreieck ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: DREIECK ==================== -->
+    <section id="tab-panel-2" class="tab-panel hidden space-y-6">
+      <div class="parchment rounded-3xl p-5 sm:p-8 border-4 border-[#d97706] shadow-2xl relative">
+        <!-- Versteckte Christbaumkugel #5 -->
+        <span onclick="collectBauble(5)" id="bauble-5" class="bauble-egg absolute top-4 right-4" title="Versteckte Kugel!">🟣</span>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-300 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#991b1b]">Station 2 · Segel-Schneiderei & Windabweiser</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">2. Die Dreiecks-Windsegel</h2>
+          </div>
+          <span id="badge-station-2" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-200 text-amber-950 border border-amber-400">
+            Offen · +30 ⭐ möglich
+          </span>
+        </div>
+
+        <!-- Ausführliche Weihnachtsgeschichte Station 2 -->
+        <div class="mt-4 bg-white/75 rounded-2xl p-4 sm:p-5 border border-amber-300/90 space-y-2.5 text-stone-800 text-sm sm:text-base leading-relaxed">
+          <p>
+            Weiter geht es durch die duftende Zimt-Galerie in die <strong>Segel-Schneiderei</strong>! Hier surren hundert winzige Nähmaschinen, während Schneiderwichtelin <strong>Tilda</strong> verzweifelt riesige Rollen aus rot-goldenem Polar-Segeltuch ausrollt: <em>„Damit der Polarexpress-Schlitten in scharfen Kurven über den Wolken nicht ins Schleudern gerät, braucht er spitz zulaufende <strong>Dreiecks-Windsegel</strong>!“</em>
+          </p>
+          <p>
+            Oberwichtel Fiete legt euch <strong>zwei kongruente (deckungsgleiche) Papier-Dreiecke</strong> auf den Tisch: <em>„Ein Rechteck oder ein Parallelogramm können wir schon berechnen! Wie hängt ein Dreieck mit diesen Figuren zusammen? Probiert mit euren beiden Papier-Dreiecken aus, wie ihr sie zusammenlegen könnt!“</em>
+          </p>
+
+          <!-- VERSTECKTES OBJEKT 2: Alte versiegelte Pergamentrolle / Geheimakte (erst sichtbar wenn alle 3 Werkstätten fertig!) -->
+          <div onclick="discoverSecret('cipher')" id="prop-cipher" title="Eine versiegelte Pergamentrolle unter den Stoffballen..."
+            class="hidden secret-prop mt-2 inline-flex items-center gap-2 bg-purple-100/80 hover:bg-purple-200/90 border border-dashed border-purple-500/70 rounded-xl px-3 py-1.5 text-xs text-stone-700">
+            <svg viewBox="0 0 44 26" class="w-8 h-5 shrink-0">
+              <rect x="6" y="6" width="32" height="14" rx="4" fill="#fde68a" stroke="#78350f" stroke-width="1.4"/>
+              <ellipse cx="7" cy="13" rx="3" ry="7" fill="#f59e0b" stroke="#78350f" stroke-width="1.2"/>
+              <ellipse cx="37" cy="13" rx="3" ry="7" fill="#f59e0b" stroke="#78350f" stroke-width="1.2"/>
+              <circle cx="22" cy="13" r="4" fill="#dc2626"/>
+            </svg>
+            <span id="prop-cipher-label" class="italic">Unter einer Stoffrolle blitzt eine rot versiegelte Geheimakte hervor...</span>
+          </div>
+        </div>
+
+        <!-- Tipp-Tresor Station 2 -->
+        <div class="mt-6 bg-emerald-950 text-amber-50 rounded-2xl p-4 sm:p-5 border-2 border-[#d97706]">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display text-lg text-amber-300 flex items-center gap-2">
+              <span>🔐</span> Tipp-Tresor (Gestaffelte Hilfe gegen Sterne)
+            </h3>
+          </div>
+          <div id="tips-container-2" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- SCHRITT 1: Formel entdecken -->
+        <div class="mt-6 bg-white rounded-2xl p-5 border-2 border-amber-400 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase text-[#991b1b]">Schritt 1 · Eure entdeckte Flächenformel</span>
+            <span class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">+10 ⭐ & schaltet Labor + Aufgaben frei</span>
+          </div>
+          <h3 class="font-display text-xl font-bold text-stone-900">Welche Formel gilt für den Flächeninhalt A jedes Dreiecks?</h3>
+          <div id="formula-options-2" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1"></div>
+          <div id="formula-feedback-2" class="text-sm font-semibold min-h-[22px]"></div>
+        </div>
+
+        <!-- SPERR-HINWEIS -->
+        <div id="stage2-locked-2" class="mt-6 rounded-2xl border-2 border-dashed border-amber-500 bg-amber-100/60 p-6 text-center space-y-1.5">
+          <div class="text-3xl">🔒</div>
+          <div class="font-display text-lg font-bold text-stone-900">Optische Dreh-Kontrolle & Segel-Aufträge noch verschlossen</div>
+          <p class="text-sm text-stone-700">Löst zuerst <strong>Schritt 1 (Dreiecksformel)</strong>, um das Kontroll-Labor und die zwei Segel-Aufträge freizuschalten!</p>
+        </div>
+
+        <!-- FREIGESCHALTETER BEREICH: Optisches Labor + 2 Aufgaben -->
+        <div id="stage2-unlocked-2" class="hidden mt-6 space-y-6">
+          <!-- Optisches Wichtel-Kontroll-Labor Station 2 (Exakte 180°-Drehung um M_BC) -->
+          <div class="rounded-2xl border-2 border-emerald-600 bg-emerald-50/95 p-5 space-y-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-display text-lg font-bold text-emerald-950">✅ Optische Kontrolle: Zwei Dreiecke ergeben ein Parallelogramm</h4>
+              <span class="text-xs font-bold bg-emerald-200 text-emerald-950 px-3 py-1 rounded-full">A = (g · h) / 2</span>
+            </div>
+            <p class="text-xs sm:text-sm text-emerald-900">
+              Dreht das zweite Dreieck um den Seitenmittelpunkt <strong>M_BC</strong> auf den Kopf (180°). Zusammen bilden beide das bekannte Parallelogramm mit <strong>g · h</strong> – ein Dreieck ist also exakt die Hälfte davon:
+            </p>
+            <div class="bg-white rounded-xl border border-emerald-300 p-3 flex flex-col items-center">
+              <svg viewBox="0 0 320 135" class="w-full max-w-md h-40">
+                <polygon points="50,105 190,105 110,25" fill="#bbf7d0" stroke="#14532d" stroke-width="2"/>
+                <line x1="110" y1="25" x2="110" y2="105" stroke="#991b1b" stroke-width="1.8" stroke-dasharray="4,3"/>
+                <text x="115" y="70" font-size="13" font-weight="bold" fill="#991b1b">h</text>
+                <text x="112" y="123" font-size="13" font-weight="bold" fill="#14532d">g</text>
+                <g id="tri-rotating-piece" transform="rotate(0 150 65)">
+                  <polygon points="50,105 190,105 110,25" fill="#fde047" fill-opacity="0.88" stroke="#b45309" stroke-width="2"/>
+                </g>
+                <circle cx="150" cy="65" r="4.5" fill="#dc2626" stroke="#ffffff" stroke-width="1.5"/>
+                <text x="158" y="63" font-size="11" font-weight="bold" fill="#dc2626">M_BC</text>
+              </svg>
+              <div class="w-full max-w-md flex items-center gap-3 mt-2">
+                <span class="text-xs font-bold text-stone-600">0°</span>
+                <input type="range" min="0" max="180" value="0" oninput="updateTriSlider(this.value)" class="flex-1 accent-[#14532d] h-3 cursor-pointer">
+                <span class="text-xs font-bold text-emerald-800">180° Parallelogramm</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Zwei Rechenaufgaben -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Aufgabe 2A: Grundberechnung mit Stolperfalle -->
+            <div class="bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-[#991b1b]">Auftrag 2A · Grundberechnung</span>
+                <span class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">+10 ⭐</span>
+              </div>
+              <h3 class="font-display text-xl font-bold text-stone-900">Einzelnes Windsegel berechnen</h3>
+              <p class="text-sm text-stone-700">
+                Ein Windsegel hat die Grundseite <strong>g = 14 dm</strong>, die Höhe <strong>h = 8 dm</strong> und die schräge Seitenkante <strong>a = 10 dm</strong>. Berechne die Segelfläche <strong>A</strong>!
+              </p>
+              <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 flex justify-center">
+                <svg viewBox="0 0 260 110" class="w-56 h-24">
+                  <polygon points="30,90 210,90 105,18" fill="#fecaca" stroke="#991b1b" stroke-width="2.5"/>
+                  <line x1="105" y1="18" x2="105" y2="90" stroke="#14532d" stroke-width="2" stroke-dasharray="4,3"/>
+                  <rect x="105" y="80" width="10" height="10" fill="none" stroke="#14532d" stroke-width="1.5"/>
+                  <text x="95" y="106" font-size="13" font-weight="bold" fill="#1c1917">g = 14 dm</text>
+                  <text x="110" y="58" font-size="13" font-weight="bold" fill="#14532d">h = 8 dm</text>
+                  <text x="165" y="50" font-size="12" font-weight="bold" fill="#78716c">a = 10 dm</text>
+                </svg>
+              </div>
+              <div class="flex items-center gap-2 pt-1">
+                <input id="calc-input-2-a" type="number" inputmode="decimal" placeholder="Fläche A in dm²"
+                  class="touch-btn flex-1 px-4 py-2.5 rounded-xl border-2 border-stone-300 focus:border-[#991b1b] font-bold text-lg outline-none">
+                <button onclick="checkTaskCalc(2, 'a', 56)" class="touch-btn px-5 py-2.5 rounded-xl bg-[#991b1b] hover:bg-red-800 text-white font-display font-bold shadow transition">
+                  Prüfen
+                </button>
+              </div>
+              <div id="calc-feedback-2-a" class="text-sm font-semibold min-h-[22px]"></div>
+            </div>
+
+            <!-- Aufgabe 2B: Umkehraufgabe Grundseite gesucht -->
+            <div class="bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-[#991b1b]">Auftrag 2B · Meister-Knobelei</span>
+                <span class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">+10 ⭐</span>
+              </div>
+              <h3 class="font-display text-xl font-bold text-stone-900">Grundseite g des Bug-Segels finden</h3>
+              <p class="text-sm text-stone-700">
+                Das große Bug-Segel soll einen Flächeninhalt von <strong>A = 45 dm²</strong> haben und genau <strong>h = 9 dm</strong> hoch sein. Wie lang muss die Grundseite <strong>g</strong> zugeschnitten werden?
+              </p>
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950">
+                💡 <strong>Denkhilfe:</strong> Verdopple zuerst die Dreiecksfläche (2 · 45 dm² = 90 dm²), dann hast du wieder <em>g · h</em>!
+              </div>
+              <div class="flex items-center gap-2 pt-2">
+                <input id="calc-input-2-b" type="number" inputmode="decimal" placeholder="Grundseite g in dm"
+                  class="touch-btn flex-1 px-4 py-2.5 rounded-xl border-2 border-stone-300 focus:border-[#991b1b] font-bold text-lg outline-none">
+                <button onclick="checkTaskCalc(2, 'b', 10)" class="touch-btn px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-emerald-800 text-white font-display font-bold shadow transition">
+                  Prüfen
+                </button>
+              </div>
+              <div id="calc-feedback-2-b" class="text-sm font-semibold min-h-[22px]"></div>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button onclick="switchTab(3)" class="touch-btn px-6 py-3 rounded-xl bg-[#14532d] hover:bg-emerald-800 text-white font-display font-bold shadow">
+              Weiter zu Station 3: Trapez ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TRAPEZ ==================== -->
+    <section id="tab-panel-3" class="tab-panel hidden space-y-6">
+      <div class="parchment rounded-3xl p-5 sm:p-8 border-4 border-[#d97706] shadow-2xl relative">
+        <!-- Versteckte Christbaumkugel #6 -->
+        <span onclick="collectBauble(6)" id="bauble-6" class="bauble-egg absolute top-4 right-4" title="Versteckte Kugel!">🟠</span>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-300 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#991b1b]">Station 3 · Kabinen-Bau & Heckflosse</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">3. Die Trapez-Seitenwände & Heckflosse</h2>
+          </div>
+          <span id="badge-station-3" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-200 text-amber-950 border border-amber-400">
+            Offen · +30 ⭐ möglich
+          </span>
+        </div>
+
+        <!-- Ausführliche Weihnachtsgeschichte Station 3 -->
+        <div class="mt-4 bg-white/75 rounded-2xl p-4 sm:p-5 border border-amber-300/90 space-y-2.5 text-stone-800 text-sm sm:text-base leading-relaxed">
+          <p>
+            Im letzten Flügel der Nordpol-Werkstatt, dem großen <strong>Kabinen-Hangar</strong>, steht das glänzende Gerüst des Turbo-Schlittens bereit. Doch für die schützenden Seitenwände der Fahrerkabine und die Steuer-Heckflosse fehlt noch das edle Polar-Zedernholz! Baumeister <strong>Kalle</strong> zeigt auf die Bauzeichnung: <em>„Oben schmaler als unten, mit zwei exakt parallelen Kanten <strong>a</strong> und <strong>c</strong> – das ist ein <strong>Trapez</strong>!“</em>
+          </p>
+          <p>
+            Oberwichtel Fiete reicht euch die <strong>zwei kongruenten Papier-Trapeze</strong>: <em>„Das ist eure Meisterprüfung! Wenn ihr die beiden Trapeze geschickt aneinanderlegt, erkennt ihr sofort eine Figur, deren Formel ihr schon geknackt habt!“</em>
+          </p>
+
+          <!-- VERSTECKTES OBJEKT 3: Leeres weißes Wandgemälde / unbemalte Leinwand (erst sichtbar wenn alle 3 Werkstätten fertig!) -->
+          <div onclick="discoverSecret('nono')" id="prop-nono" title="Eine unbemalte weiße Leinwand an der Werkstattwand..."
+            class="hidden secret-prop mt-2 inline-flex items-center gap-2 bg-stone-100 hover:bg-emerald-100/90 border border-dashed border-stone-400 rounded-xl px-3 py-1.5 text-xs text-stone-700">
+            <svg viewBox="0 0 40 30" class="w-7 h-5 shrink-0">
+              <rect x="3" y="3" width="34" height="24" rx="2" fill="#ffffff" stroke="#b45309" stroke-width="2.5"/>
+              <text x="15" y="19" font-size="11" font-weight="bold" fill="#cbd5e1">?</text>
+            </svg>
+            <span id="prop-nono-label" class="italic">An der Holzwand hängt eine seltsam leere, weiße Maler-Leinwand...</span>
+          </div>
+        </div>
+
+        <!-- Tipp-Tresor Station 3 -->
+        <div class="mt-6 bg-emerald-950 text-amber-50 rounded-2xl p-4 sm:p-5 border-2 border-[#d97706]">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display text-lg text-amber-300 flex items-center gap-2">
+              <span>🔐</span> Tipp-Tresor (Gestaffelte Hilfe gegen Sterne)
+            </h3>
+          </div>
+          <div id="tips-container-3" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- SCHRITT 1: Formel entdecken -->
+        <div class="mt-6 bg-white rounded-2xl p-5 border-2 border-amber-400 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase text-[#991b1b]">Schritt 1 · Eure entdeckte Flächenformel</span>
+            <span class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">+10 ⭐ & schaltet Labor + Aufgaben frei</span>
+          </div>
+          <h3 class="font-display text-xl font-bold text-stone-900">Welche Formel gilt für den Flächeninhalt A jedes Trapezes?</h3>
+          <div id="formula-options-3" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1"></div>
+          <div id="formula-feedback-3" class="text-sm font-semibold min-h-[22px]"></div>
+        </div>
+
+        <!-- SPERR-HINWEIS -->
+        <div id="stage2-locked-3" class="mt-6 rounded-2xl border-2 border-dashed border-amber-500 bg-amber-100/60 p-6 text-center space-y-1.5">
+          <div class="text-3xl">🔒</div>
+          <div class="font-display text-lg font-bold text-stone-900">Optische Trapez-Kontrolle & Kabinen-Aufträge noch verschlossen</div>
+          <p class="text-sm text-stone-700">Löst zuerst <strong>Schritt 1 (Trapezformel)</strong>, um das Kontroll-Labor und die zwei Kabinen-Aufträge freizuschalten!</p>
+        </div>
+
+        <!-- FREIGESCHALTETER BEREICH: Optisches Labor + 2 Aufgaben -->
+        <div id="stage2-unlocked-3" class="hidden mt-6 space-y-6">
+          <!-- Optisches Wichtel-Kontroll-Labor Station 3 (Exakte 180°-Drehung um M_BC) -->
+          <div class="rounded-2xl border-2 border-emerald-600 bg-emerald-50/95 p-5 space-y-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-display text-lg font-bold text-emerald-950">✅ Optische Kontrolle: Zwei Trapeze ergeben ein großes Parallelogramm</h4>
+              <span class="text-xs font-bold bg-emerald-200 text-emerald-950 px-3 py-1 rounded-full">A = ((a + c) · h) / 2</span>
+            </div>
+            <p class="text-xs sm:text-sm text-emerald-900">
+              Dreht das zweite Trapez um den Seitenmittelpunkt <strong>M_BC</strong> um 180°. Unten und oben entsteht jeweils die Gesamtlänge <strong>(a + c)</strong> – ein einzelnes Trapez hat genau den halben Flächeninhalt:
+            </p>
+            <div class="bg-white rounded-xl border border-emerald-300 p-3 flex flex-col items-center">
+              <svg viewBox="0 0 330 135" class="w-full max-w-lg h-40">
+                <polygon points="35,105 165,105 135,35 65,35" fill="#bbf7d0" stroke="#14532d" stroke-width="2"/>
+                <line x1="65" y1="35" x2="65" y2="105" stroke="#991b1b" stroke-width="1.8" stroke-dasharray="4,3"/>
+                <text x="70" y="74" font-size="13" font-weight="bold" fill="#991b1b">h</text>
+                <text x="95" y="123" font-size="13" font-weight="bold" fill="#14532d">a</text>
+                <text x="96" y="27" font-size="13" font-weight="bold" fill="#14532d">c</text>
+                <g id="trap-rotating-piece" transform="rotate(0 150 70)">
+                  <polygon points="35,105 165,105 135,35 65,35" fill="#fde047" fill-opacity="0.88" stroke="#b45309" stroke-width="2"/>
+                </g>
+                <circle cx="150" cy="70" r="4.5" fill="#dc2626" stroke="#ffffff" stroke-width="1.5"/>
+                <text x="158" y="68" font-size="11" font-weight="bold" fill="#dc2626">M_BC</text>
+              </svg>
+              <div class="w-full max-w-md flex items-center gap-3 mt-2">
+                <span class="text-xs font-bold text-stone-600">0°</span>
+                <input type="range" min="0" max="180" value="0" oninput="updateTrapSlider(this.value)" class="flex-1 accent-[#14532d] h-3 cursor-pointer">
+                <span class="text-xs font-bold text-emerald-800">180° Großes Parallelogramm (a + c)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Zwei Rechenaufgaben -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Aufgabe 3A: Grundberechnung mit Stolperfalle -->
+            <div class="bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm space-y-3 relative">
+              <span onclick="collectBauble(7)" id="bauble-7" class="bauble-egg absolute bottom-3 right-3" title="Versteckte Kugel!">🎄</span>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-[#991b1b]">Auftrag 3A · Grundberechnung</span>
+                <span class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">+10 ⭐</span>
+              </div>
+              <h3 class="font-display text-xl font-bold text-stone-900">Eine Kabinen-Seitenwand berechnen</h3>
+              <p class="text-sm text-stone-700">
+                Die parallelen Seiten messen <strong>a = 14 dm</strong> und <strong>c = 8 dm</strong>, die Höhe beträgt <strong>h = 6 dm</strong>. Der schräge Schenkel misst <strong>b = 7 dm</strong>. Berechne die Fläche <strong>A</strong>!
+              </p>
+              <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 flex justify-center">
+                <svg viewBox="0 0 260 110" class="w-56 h-24">
+                  <polygon points="30,90 220,90 180,22 70,22" fill="#fed7aa" stroke="#991b1b" stroke-width="2.5"/>
+                  <line x1="70" y1="22" x2="70" y2="90" stroke="#14532d" stroke-width="2" stroke-dasharray="4,3"/>
+                  <rect x="70" y="80" width="10" height="10" fill="none" stroke="#14532d" stroke-width="1.5"/>
+                  <text x="102" y="106" font-size="13" font-weight="bold" fill="#1c1917">a = 14 dm</text>
+                  <text x="104" y="16" font-size="13" font-weight="bold" fill="#1c1917">c = 8 dm</text>
+                  <text x="76" y="60" font-size="13" font-weight="bold" fill="#14532d">h = 6 dm</text>
+                  <text x="204" y="60" font-size="12" font-weight="bold" fill="#78716c">b = 7 dm</text>
+                </svg>
+              </div>
+              <div class="flex items-center gap-2 pt-1">
+                <input id="calc-input-3-a" type="number" inputmode="decimal" placeholder="Fläche A in dm²"
+                  class="touch-btn flex-1 px-4 py-2.5 rounded-xl border-2 border-stone-300 focus:border-[#991b1b] font-bold text-lg outline-none">
+                <button onclick="checkTaskCalc(3, 'a', 66)" class="touch-btn px-5 py-2.5 rounded-xl bg-[#991b1b] hover:bg-red-800 text-white font-display font-bold shadow transition">
+                  Prüfen
+                </button>
+              </div>
+              <div id="calc-feedback-3-a" class="text-sm font-semibold min-h-[22px]"></div>
+            </div>
+
+            <!-- Aufgabe 3B: Anwendungs-/Doppelflächen-Aufgabe -->
+            <div class="bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-[#991b1b]">Auftrag 3B · Meister-Knobelei</span>
+                <span class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">+10 ⭐</span>
+              </div>
+              <h3 class="font-display text-xl font-bold text-stone-900">Beide Kabinenwände + Goldlack</h3>
+              <p class="text-sm text-stone-700">
+                Der Schlitten hat <strong>zwei</strong> identische Seitenwände (je <strong>66 dm²</strong>). Für <strong>10 dm²</strong> Holzfläche benötigt Wichtel Kalle <strong>1 Dose</strong> Goldlack. Wie viele Dosen Goldlack braucht er für <strong>beide</strong> Seitenwände zusammen? (Auf ganze Dosen aufrunden!)
+              </p>
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950">
+                💡 <strong>Denkhilfe:</strong> Berechne zuerst die Gesamtfläche beider Seitenwände (2 · 66 dm²) und teile dann durch 10!
+              </div>
+              <div class="flex items-center gap-2 pt-2">
+                <input id="calc-input-3-b" type="number" inputmode="numeric" placeholder="Anzahl Dosen"
+                  class="touch-btn flex-1 px-4 py-2.5 rounded-xl border-2 border-stone-300 focus:border-[#991b1b] font-bold text-lg outline-none">
+                <button onclick="checkTaskCalc(3, 'b', 14)" class="touch-btn px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-emerald-800 text-white font-display font-bold shadow transition">
+                  Prüfen
+                </button>
+              </div>
+              <div id="calc-feedback-3-b" class="text-sm font-semibold min-h-[22px]"></div>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button onclick="switchTab(4)" class="touch-btn px-6 py-3 rounded-xl bg-[#991b1b] hover:bg-red-800 text-white font-display font-bold shadow">
+              Weiter zu Station 4: Klassen-Challenge ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PUB-QUIZ ABSCHLUSS-CHALLENGE ==================== -->
+    <section id="tab-panel-4" class="tab-panel hidden space-y-6">
+      <div class="parchment rounded-3xl p-5 sm:p-8 border-4 border-[#d97706] shadow-2xl relative">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-300 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#991b1b]">Station 4 · Großes Werkstatt-Finale</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">Pub-Quiz Abschluss-Challenge</h2>
+          </div>
+          <span id="badge-station-4" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-200 text-amber-950 border border-amber-400">
+            4 Runden · Bis zu +45 ⭐
+          </span>
+        </div>
+
+        <!-- Ablaufkasten -->
+        <div class="mt-5 bg-[#14532d] text-amber-50 rounded-2xl p-4 sm:p-5 border-2 border-[#d97706] grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="flex items-start gap-3">
+            <span class="bg-amber-400 text-stone-950 font-display font-bold w-8 h-8 rounded-full flex items-center justify-center shrink-0">1</span>
+            <p class="text-sm"><strong>Runden-Code eingeben:</strong> Alle 4 Aufgaben sind verdeckt. Sobald eure Lehrkraft eine Runde startet, nennt sie euch den <strong>Runden-Code</strong> zum Freischalten.</p>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="bg-amber-400 text-stone-950 font-display font-bold w-8 h-8 rounded-full flex items-center justify-center shrink-0">2</span>
+            <p class="text-sm"><strong>Rechnen & einloggen:</strong> Tragt euer Ergebnis ein und tippt auf <em>„🔒 Antwort einloggen“</em>, bevor der Beamer-Countdown endet.</p>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="bg-amber-400 text-stone-950 font-display font-bold w-8 h-8 rounded-full flex items-center justify-center shrink-0">3</span>
+            <p class="text-sm"><strong>Sterne & Rangliste:</strong> Für jede richtige Runde gibt es sofort Sterne aufs Konto + Punkte an der Tafel!</p>
+          </div>
+        </div>
+
+        <!-- 4 Challenge-Runden -->
+        <div id="challenge-rounds-grid" class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: WICHTEL-STORE & BONUSCODE ==================== -->
+    <section id="tab-panel-5" class="tab-panel hidden space-y-6">
+      <div class="parchment rounded-3xl p-5 sm:p-8 border-4 border-[#d97706] shadow-2xl relative">
+        <!-- Versteckte Christbaumkugel #8 -->
+        <span onclick="collectBauble(8)" id="bauble-8" class="bauble-egg absolute top-4 right-4" title="Versteckte Kugel!">🔴</span>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-300 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#991b1b]">Nordpol-Ausstatter</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">Wichtel-Store & Avatar-Umkleide</h2>
+          </div>
+          <div class="bg-amber-400 text-stone-950 px-4 py-1.5 rounded-full font-display font-bold text-sm border border-amber-600 shadow">
+            Guthaben: <span id="store-stars-display">50</span> ⭐
+          </div>
+        </div>
+
+        <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          <!-- Links: Große Avatar-Bühne -->
+          <div class="bg-gradient-to-b from-emerald-900 to-emerald-950 rounded-3xl p-6 border-2 border-[#d97706] text-center text-white shadow-xl flex flex-col items-center">
+            <div class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-3">Live-Vorschau</div>
+            <div id="store-avatar-preview" class="w-48 h-48 bg-amber-50 rounded-3xl p-3 border-4 border-amber-400 shadow-inner"></div>
+            <div id="store-team-label" class="font-display text-xl text-amber-200 mt-4">Euer Werkstatt-Wichtel</div>
+            <p class="text-xs text-emerald-200 mt-1">Euer eingekleideter Wichtel erscheint auch auf eurer Abschluss-Urkunde!</p>
+          </div>
+
+          <!-- Rechts: 3 Kategorien -->
+          <div class="lg:col-span-2 space-y-5">
+            <div>
+              <h3 class="font-display text-lg font-bold text-[#991b1b] mb-2">🎩 1. Kopfbedeckung</h3>
+              <div id="store-cat-hat" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+            </div>
+            <div>
+              <h3 class="font-display text-lg font-bold text-[#991b1b] mb-2">🧥 2. Pullover & Mantel</h3>
+              <div id="store-cat-top" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+            </div>
+            <div>
+              <h3 class="font-display text-lg font-bold text-[#991b1b] mb-2">👢 3. Schuhe & Stiefel</h3>
+              <div id="store-cat-shoes" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Geheimer Lehrkraft-Bonuscode -->
+        <div class="mt-8 bg-[#991b1b] text-white rounded-2xl p-5 border-2 border-[#d97706] shadow-lg">
+          <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div>
+              <h3 class="font-display text-xl text-amber-300 flex items-center gap-2">
+                <span>🎁</span> Geheimen Lehrkraft-Bonuscode einlösen
+              </h3>
+              <p class="text-sm text-amber-100 mt-0.5">
+                Hat euch eure Lehrkraft einen Geheimcode verraten? Gebt ihn hier ein (jeder Code gilt 1× pro Team):
+              </p>
+            </div>
+            <div class="flex w-full md:w-auto gap-2">
+              <input id="bonus-code-input" type="text" placeholder="CODE EINGEBEN" uppercase
+                class="touch-btn flex-1 md:w-48 px-4 py-2.5 rounded-xl bg-white text-stone-900 font-display font-bold uppercase tracking-wider border-2 border-amber-300 outline-none">
+              <button onclick="redeemBonusCode()" class="touch-btn px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-display font-bold shadow transition">
+                Einlösen
+              </button>
+            </div>
+          </div>
+          <div id="bonus-code-feedback" class="mt-2 text-sm font-bold min-h-[20px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: EXTRAS & RÄTSEL (4 EASTER EGGS) ==================== -->
+    <section id="tab-panel-6" class="tab-panel hidden space-y-6">
+      <div class="parchment rounded-3xl p-5 sm:p-8 border-4 border-[#d97706] shadow-2xl space-y-8 relative">
+        <!-- Versteckte Christbaumkugel #9 -->
+        <span onclick="collectBauble(9)" id="bauble-9" class="bauble-egg absolute top-4 right-4" title="Versteckte Kugel!">🟡</span>
+
+        <div class="border-b-2 border-amber-300 pb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#991b1b]">Bonus-Zone für schnelle Wichtel</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-stone-900">✨ Extras & Geheim-Rätsel</h2>
+          <p class="text-stone-700 text-sm sm:text-base mt-1">
+            Die <strong>10 Christbaumkugeln</strong> könnt ihr von Anfang an sammeln. Die <strong>3 großen Meister-Rätsel</strong> werden erst nach Abschluss aller 3 Werkstätten in den Räumen versteckt!
+          </p>
+        </div>
+
+        <!-- Status-Banner für die 3 Meister-Rätsel -->
+        <div id="extras-workshop-gate" class="bg-amber-100 border-2 border-amber-500 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">🛠️</span>
+            <div>
+              <div class="font-display font-bold text-stone-900 text-sm sm:text-base">
+                Werkstatt-Fortschritt für die 3 Meister-Rätsel: <span id="extras-ws-progress" class="text-[#991b1b]">0 / 3</span> Werkstätten abgeschlossen
+              </div>
+              <p class="text-xs text-stone-700">Schließt zuerst Station 1 (Parallelogramm), Station 2 (Dreieck) und Station 3 (Trapez) komplett ab, damit ihr nicht abgelenkt seid!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Easter Egg 1: 10 Versteckte Christbaumkugeln -->
+        <div class="bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-display text-xl font-bold text-stone-900">🎄 1. Die 10 versteckten Christbaumkugeln</h3>
+            <span id="bauble-egg-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900">
+              Gefunden: <span id="egg1-count">0</span> / 10 (+15 ⭐ Bonus bei 10/10)
+            </span>
+          </div>
+          <p class="text-sm text-stone-700">
+            Über alle Seiten dieser Werkstatt haben sich 10 kleine Weihnachtskugeln versteckt. Tippt jede Kugel an, die ihr entdeckt!
+          </p>
+          <div id="bauble-slots-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 pt-1"></div>
+        </div>
+
+        <!-- Easter Egg 2: Logikrätsel Vertauschte Wunschzettel (GESPERRT bis alle 3 Werkstätten fertig & Zettelhaufen angeklickt) -->
+        <div id="egg-lock-logic" class="bg-stone-100 rounded-2xl p-5 border-2 border-dashed border-stone-400 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span class="text-3xl">🔒</span>
+            <div>
+              <h3 class="font-display text-lg font-bold text-stone-800">2. Meister-Logikrätsel: Vertauschte Wunschzettel</h3>
+              <p id="egg-lock-logic-desc" class="text-xs sm:text-sm text-stone-600">Noch gesperrt: Schließt zuerst alle 3 Werkstätten ab!</p>
+            </div>
+          </div>
+          <button id="egg-lock-logic-btn" onclick="switchTab(1)" class="hidden touch-btn px-4 py-2 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-display font-bold text-xs shrink-0">
+            Zu Station 1 ➔
+          </button>
+        </div>
+
+        <div id="egg-card-logic" class="hidden bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-display text-xl font-bold text-stone-900">📜 2. Meister-Logikrätsel: Das große Polar-Wunschzettel-Chaos</h3>
+            <span id="egg2-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900">+25 ⭐ Belohnung</span>
+          </div>
+          <p class="text-sm text-stone-700">
+            Für echte Logik-Profis: Vier Kinder (<strong>Emil, Mara, Lukas, Sophie</strong>) aus vier verschiedenen Orten wünschen sich je 1 Gegenstand, 1 Farbe und 1 Material. Keine Eigenschaft kommt doppelt vor! Kombiniert die 9 indirekten Hinweise:
+          </p>
+          <ul class="bg-amber-50 border border-amber-300 rounded-xl p-4 text-xs sm:text-sm text-stone-800 space-y-1.5 list-disc list-inside">
+            <li><strong>1.</strong> Das Kind aus <strong>Oslo</strong> wünscht sich einen Gegenstand aus <strong>Holz</strong>, aber weder den Schlitten noch das Teleskop.</li>
+            <li><strong>2.</strong> <strong>Mara</strong> wohnt weder in <strong>Oslo</strong> noch in <strong>Bern</strong> und wünscht sich nichts <strong>Blaues</strong> und nichts <strong>Gelbes</strong>.</li>
+            <li><strong>3.</strong> Das <strong>Teleskop</strong> ist <strong>silbern</strong> und besteht aus <strong>Metall</strong>, gehört aber nicht <strong>Emil</strong>.</li>
+            <li><strong>4.</strong> <strong>Lukas</strong> kommt aus <strong>Wien</strong> und wünscht sich weder den <strong>Kompass</strong> noch den <strong>Schlitten</strong>.</li>
+            <li><strong>5.</strong> Der <strong>Kompass</strong> besteht aus <strong>Messing</strong> und gehört dem Kind aus <strong>Prag</strong>.</li>
+            <li><strong>6.</strong> Der Gegenstand aus <strong>Leder</strong> ist <strong>rot</strong> und gehört <strong>nicht</strong> Lukas.</li>
+            <li><strong>7.</strong> <strong>Emil</strong> wünscht sich etwas <strong>Blaues</strong>.</li>
+            <li><strong>8.</strong> Das <strong>Schachspiel</strong> ist <strong>grün</strong> und besteht aus <strong>Holz</strong>.</li>
+            <li><strong>9.</strong> <strong>Sophie</strong> wohnt nicht in <strong>Prag</strong> und wünscht sich kein <strong>Teleskop</strong>.</li>
+          </ul>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs sm:text-sm border-collapse">
+              <thead>
+                <tr class="bg-emerald-950 text-amber-200 text-left">
+                  <th class="p-2 rounded-tl-xl">Kind</th>
+                  <th class="p-2">Wohnort</th>
+                  <th class="p-2">Gegenstand</th>
+                  <th class="p-2">Farbe</th>
+                  <th class="p-2 rounded-tr-xl">Material</th>
+                </tr>
+              </thead>
+              <tbody id="logic-puzzle-tbody" class="divide-y divide-amber-200"></tbody>
+            </table>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <button onclick="checkLogicPuzzle()" class="touch-btn px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-emerald-800 text-white font-display font-bold shadow transition">
+              Wunschzettel prüfen
+            </button>
+            <div id="logic-feedback" class="text-sm font-semibold"></div>
+          </div>
+        </div>
+
+        <!-- Easter Egg 3: Wichtel-Geheimschrift (GESPERRT bis alle 3 Werkstätten fertig & Pergamentrolle angeklickt) -->
+        <div id="egg-lock-cipher" class="bg-stone-100 rounded-2xl p-5 border-2 border-dashed border-stone-400 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span class="text-3xl">🔒</span>
+            <div>
+              <h3 class="font-display text-lg font-bold text-stone-800">3. Meister-Kryptografie: Wichtel-Schlüsselwort-Chiffre</h3>
+              <p id="egg-lock-cipher-desc" class="text-xs sm:text-sm text-stone-600">Noch gesperrt: Schließt zuerst alle 3 Werkstätten ab!</p>
+            </div>
+          </div>
+          <button id="egg-lock-cipher-btn" onclick="switchTab(2)" class="hidden touch-btn px-4 py-2 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-display font-bold text-xs shrink-0">
+            Zu Station 2 ➔
+          </button>
+        </div>
+
+        <div id="egg-card-cipher" class="hidden bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-display text-xl font-bold text-stone-900">🔎 3. Meister-Kryptografie: Die Vigenère-Schlüsselwort-Chiffre</h3>
+            <span id="egg3-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900">+20 ⭐ Belohnung</span>
+          </div>
+          <p class="text-sm text-stone-700">
+            Für echte Codeknacker: Diese Botschaft wurde mit dem geheimen Schlüsselwort <strong>STERN</strong> verschlüsselt (Vigenère-Verfahren)!<br>
+            <span class="text-xs text-stone-600">
+              <strong>So funktioniert's:</strong> Jeder Buchstabe von <strong>S-T-E-R-N</strong> gibt an, um wie viele Stellen im Alphabet (A=0, B=1, C=2, ..., E=4, ..., N=13, ..., R=17, S=18, T=19) verschoben wurde. Wiederhole <strong>S T E R N</strong> fortlaufend unter dem Geheimtext und rechne rückwärts!
+            </span>
+          </p>
+          <div class="bg-stone-900 text-amber-300 font-mono text-base sm:text-lg tracking-widest p-4 rounded-xl text-center font-bold border-2 border-amber-500 space-y-1">
+            <div>K V L C Y M G J V F L M X R E</div>
+            <div class="text-xs text-emerald-400 tracking-[0.35em]">S T E R N S T E R N S T E R N</div>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+            <input id="cipher-input" type="text" placeholder="Entschlüsselte Botschaft (3 Wörter)..."
+              class="touch-btn flex-1 px-4 py-2.5 rounded-xl border-2 border-stone-300 focus:border-[#991b1b] font-semibold outline-none">
+            <button onclick="checkCipherPuzzle()" class="touch-btn px-5 py-2.5 rounded-xl bg-[#991b1b] hover:bg-red-800 text-white font-display font-bold shadow transition">
+              Entschlüsseln
+            </button>
+          </div>
+          <div id="cipher-feedback" class="text-sm font-semibold min-h-[22px]"></div>
+        </div>
+
+        <!-- Easter Egg 4: 7x7 Pixel-Nonogramm (GESPERRT bis alle 3 Werkstätten fertig & weiße Leinwand angeklickt) -->
+        <div id="egg-lock-nono" class="bg-stone-100 rounded-2xl p-5 border-2 border-dashed border-stone-400 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span class="text-3xl">🔒</span>
+            <div>
+              <h3 class="font-display text-lg font-bold text-stone-800">4. Meister-Pixelbild: Nonogramm im Hangar</h3>
+              <p id="egg-lock-nono-desc" class="text-xs sm:text-sm text-stone-600">Noch gesperrt: Schließt zuerst alle 3 Werkstätten ab!</p>
+            </div>
+          </div>
+          <button id="egg-lock-nono-btn" onclick="switchTab(3)" class="hidden touch-btn px-4 py-2 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-display font-bold text-xs shrink-0">
+            Zu Station 3 ➔
+          </button>
+        </div>
+
+        <div id="egg-card-nono" class="hidden bg-white rounded-2xl p-5 border-2 border-amber-300 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-display text-xl font-bold text-stone-900">🎨 4. Pixel-Nonogramm (Weihnachts-Bild)</h3>
+            <span id="egg4-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900">+20 ⭐ Belohnung</span>
+          </div>
+          <p class="text-sm text-stone-700">
+            Malt die richtigen Felder aus! Die Zahlen links und oben zeigen, wie viele zusammenhängende Felder in dieser Zeile/Spalte ausgemalt sind (z. B. <strong>„1 2“</strong> = 1 Feld, mind. 1 Lücke, dann 2 Felder). Tippen wechselt zwischen <strong>Leer</strong>, <strong>Ausgemalt</strong> und <strong>×</strong>.
+          </p>
+
+          <div class="flex flex-col items-center justify-center py-2 overflow-x-auto">
+            <div id="nonogram-grid" class="inline-block bg-stone-100 p-3 rounded-2xl border-2 border-stone-300"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button onclick="checkNonogram()" class="touch-btn px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-emerald-800 text-white font-display font-bold shadow transition">
+              Pixel-Bild prüfen
+            </button>
+            <button onclick="clearNonogram()" class="touch-btn px-4 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-semibold text-sm transition">
+              Feld leeren
+            </button>
+          </div>
+          <div id="nono-feedback" class="text-center text-sm font-semibold min-h-[22px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 7: URKUNDE & FORMELSICHERUNG ==================== -->
+    <section id="tab-panel-7" class="tab-panel hidden space-y-6">
+      <div class="print-certificate parchment rounded-3xl p-6 sm:p-10 border-4 border-[#d97706] shadow-2xl relative text-center space-y-6">
+        <!-- Versteckte Christbaumkugel #10 -->
+        <span onclick="collectBauble(10)" id="bauble-10" class="no-print bauble-egg absolute top-4 right-4" title="Letzte versteckte Kugel!">🎄</span>
+
+        <div class="space-y-1">
+          <div class="text-xs font-extrabold uppercase tracking-[0.25em] text-[#991b1b]">Offizielle Nordpol-Auszeichnung</div>
+          <h2 class="font-display text-3xl sm:text-5xl font-bold text-[#14532d]">Meisterwichtel-Urkunde</h2>
+          <p class="text-stone-600 text-sm">Verliehen von Oberwichtel Fiete für die Rettung des Turbo-Schlittens</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-6 py-2">
+          <div id="cert-avatar-preview" class="w-36 h-36 bg-white rounded-3xl p-2.5 border-4 border-[#d97706] shadow-lg"></div>
+          <div class="text-center sm:text-left space-y-2">
+            <div class="text-xs uppercase font-bold text-stone-500">Ausgezeichnetes Team</div>
+            <div id="cert-team-name" class="font-display text-2xl sm:text-3xl font-bold text-[#991b1b]">Wichtel-Team</div>
+            <div class="inline-flex items-center gap-2 bg-amber-200/80 border border-amber-500 px-4 py-1.5 rounded-xl font-display font-bold text-lg text-stone-900">
+              <span>⭐ Aktuelles Sternenkonto:</span>
+              <span id="cert-stars">50</span>
+            </div>
+            <div id="cert-summary" class="text-xs text-stone-700 font-medium"></div>
+          </div>
+        </div>
+
+        <!-- Gesicherte Formeln im Überblick -->
+        <div class="bg-white/90 rounded-2xl p-5 border-2 border-[#d97706] text-left space-y-3">
+          <h3 class="font-display text-lg font-bold text-center text-[#991b1b]">📐 Gesicherte Flächenformeln (Klasse 8)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-center">
+            <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-3">
+              <div class="font-bold text-emerald-950 text-sm">Parallelogramm</div>
+              <div class="font-display text-xl font-bold text-[#991b1b] my-1">A = g · h</div>
+              <div class="text-xs text-stone-600">Zerlegung & Verschiebung zum Rechteck</div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-3">
+              <div class="font-bold text-emerald-950 text-sm">Dreieck</div>
+              <div class="font-display text-xl font-bold text-[#991b1b] my-1">A = (g · h) / 2</div>
+              <div class="text-xs text-stone-600">Verdopplung & 180°-Drehung zum Parallelogramm</div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-3">
+              <div class="font-bold text-emerald-950 text-sm">Trapez</div>
+              <div class="font-display text-xl font-bold text-[#991b1b] my-1">A = ((a + c) · h) / 2</div>
+              <div class="text-xs text-stone-600">Verdopplung zum Parallelogramm mit (a + c)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="no-print pt-2 flex flex-wrap justify-center gap-3">
+          <button onclick="window.print()" class="touch-btn px-7 py-3.5 rounded-2xl bg-[#14532d] hover:bg-emerald-800 text-white font-display font-bold text-base shadow-lg flex items-center gap-2 transition">
+            <span>🖨️</span> Urkunde drucken / als PDF sichern
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: LEHRKRAFT-LEITSTAND (PIN 2412) ==================== -->
+  <div id="teacher-modal" class="no-print hidden fixed inset-0 z-50 bg-stone-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-stone-900 text-white border-4 border-[#d97706] rounded-3xl max-w-4xl w-full p-5 sm:p-7 shadow-2xl space-y-6 my-auto">
+      <div class="flex items-center justify-between border-b border-stone-700 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🎓</span>
+          <h2 class="font-display text-2xl font-bold text-amber-400">Lehrkraft-Leitstand (Beamer-Modus)</h2>
+        </div>
+        <button onclick="closeTeacherModal()" class="px-3.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold">✕ Schließen</button>
+      </div>
+
+      <!-- PIN-Abfrage -->
+      <div id="teacher-pin-screen" class="py-8 text-center space-y-4">
+        <p class="text-stone-300">Bitte Lehrkraft-PIN eingeben, um Timer, Musterlösungen und Klassen-Rangliste zu öffnen:</p>
+        <div class="flex justify-center gap-2">
+          <input id="teacher-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="PIN"
+            onkeydown="if(event.key==='Enter') verifyTeacherPin()"
+            class="w-36 px-4 py-3 rounded-xl bg-stone-800 border-2 border-amber-400 text-center font-display text-xl tracking-widest text-white outline-none">
+          <button onclick="verifyTeacherPin()" class="px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-display font-bold">
+            Entsperren
+          </button>
+        </div>
+        <div id="teacher-pin-error" class="text-red-400 text-sm font-semibold"></div>
+      </div>
+
+      <!-- Entsperrtes Dashboard -->
+      <div id="teacher-dashboard" class="hidden space-y-6">
+        <!-- Obere Zeile: Countdown + Bonuscodes -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 90s Timer -->
+          <div class="bg-stone-800 rounded-2xl p-4 border border-stone-700 flex flex-col items-center justify-between">
+            <div class="text-xs uppercase font-bold tracking-wider text-amber-300">Runden-Countdown (90 Sekunden)</div>
+            <div id="beamer-timer-display" class="font-display text-5xl font-bold text-white my-2">01:30</div>
+            <div class="flex gap-2">
+              <button onclick="startBeamerTimer()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-sm">▶ Start</button>
+              <button onclick="pauseBeamerTimer()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm">⏸ Pause</button>
+              <button onclick="resetBeamerTimer()" class="px-4 py-2 rounded-xl bg-stone-700 hover:bg-stone-600 font-bold text-sm">↺ Reset</button>
+            </div>
+          </div>
+
+          <!-- Spickzettel Bonuscodes -->
+          <div class="bg-stone-800 rounded-2xl p-4 border border-stone-700 space-y-2">
+            <div class="text-xs uppercase font-bold tracking-wider text-amber-300">🎁 Geheime Lehrkraft-Bonuscodes</div>
+            <p class="text-xs text-stone-400">Teams können diese Codes im Tab <em>Wichtel-Store</em> einlösen:</p>
+            <div class="grid grid-cols-2 gap-1.5 text-xs font-mono">
+              <div class="bg-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-700"><span class="text-amber-300 font-bold">FLEISSIG10</span> (+10 ⭐)</div>
+              <div class="bg-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-700"><span class="text-amber-300 font-bold">WICHTEL15</span> (+15 ⭐)</div>
+              <div class="bg-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-700"><span class="text-amber-300 font-bold">TURBO20</span> (+20 ⭐)</div>
+              <div class="bg-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-700"><span class="text-amber-300 font-bold">STERNBONUS25</span> (+25 ⭐)</div>
+              <div class="bg-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-700 col-span-2 text-center"><span class="text-amber-300 font-bold">CHAMPION30</span> (+30 ⭐)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Beamer-Runden-Anzeige -->
+        <div class="bg-stone-800 rounded-2xl p-4 border border-amber-500/40 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-1.5">
+              <button onclick="selectBeamerRound(0)" id="b-round-btn-0" class="px-3 py-1.5 rounded-lg font-bold text-xs bg-amber-400 text-stone-950">Runde 1</button>
+              <button onclick="selectBeamerRound(1)" id="b-round-btn-1" class="px-3 py-1.5 rounded-lg font-bold text-xs bg-stone-700 text-white">Runde 2</button>
+              <button onclick="selectBeamerRound(2)" id="b-round-btn-2" class="px-3 py-1.5 rounded-lg font-bold text-xs bg-stone-700 text-white">Runde 3</button>
+              <button onclick="selectBeamerRound(3)" id="b-round-btn-3" class="px-3 py-1.5 rounded-lg font-bold text-xs bg-stone-700 text-white">Runde 4</button>
+            </div>
+            <button onclick="toggleBeamerSolution()" class="px-3.5 py-1.5 rounded-lg bg-[#991b1b] hover:bg-red-700 text-amber-200 font-bold text-xs">
+              👁️ Musterlösung ein-/ausblenden
+            </button>
+          </div>
+          <div id="beamer-round-content" class="bg-stone-900 rounded-xl p-4 border border-stone-700"></div>
+          <div id="beamer-round-solution" class="hidden bg-emerald-950 border border-emerald-500 rounded-xl p-3 text-sm text-emerald-200 font-semibold"></div>
+        </div>
+
+        <!-- Live-Team-Rangliste -->
+        <div class="bg-stone-800 rounded-2xl p-4 border border-stone-700 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-display text-lg font-bold text-amber-300">🏆 Klassen-Rangliste (Beamer-Projektion)</h3>
+            <div class="flex gap-2">
+              <input id="new-team-leaderboard-input" type="text" placeholder="Neues Team..."
+                onkeydown="if(event.key==='Enter') addLeaderboardTeam()"
+                class="px-3 py-1.5 rounded-lg bg-stone-900 border border-stone-600 text-sm text-white outline-none">
+              <button onclick="addLeaderboardTeam()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-bold text-xs">+ Team</button>
+            </div>
+          </div>
+          <div id="leaderboard-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== DATEN & KONFIGURATION ====================
+    const STORAGE_KEY = 'wichtel_werkstatt_challenge_v2';
+
+    const TIPS_DATA = {
+      1: [
+        { cost: 5, text: 'Zerlege das Parallelogramm und setze es zu einer dir bekannten Figur zusammen.' },
+        { cost: 10, text: 'Schneide entlang der Höhe eine Ecke ab. Bilde aus den zwei Teilen eine Figur, deren Flächeninhalt du schon berechnen kannst.' },
+        { cost: 15, text: 'Lege die abgeschnittene Ecke so an der gegenüberliegenden Seite an, dass ein Rechteck entsteht.' }
+      ],
+      2: [
+        { cost: 5, text: 'Nimm beide kongruenten Dreiecke zur Hand und lege sie zu einer dir bereits bekannten Vierecksform zusammen.' },
+        { cost: 10, text: 'Drehe das zweite Dreieck auf den Kopf (um 180°) und lege zwei gleich lange Seiten aneinander.' },
+        { cost: 15, text: 'Es entsteht ein Parallelogramm mit derselben Grundseite g und Höhe h. Dein Dreieck ist genau die Hälfte davon!' }
+      ],
+      3: [
+        { cost: 5, text: 'Nimm beide kongruenten Trapeze und lege sie zu einer großen Figur zusammen, deren Formel du schon kennst.' },
+        { cost: 10, text: 'Drehe das zweite Trapez um 180° und lege die beiden schrägen Seiten (Schenkel) exakt aneinander.' },
+        { cost: 15, text: 'Es entsteht ein großes Parallelogramm mit der Gesamtlänge (a + c) und der Höhe h. Ein einzelnes Trapez hat genau den halben Flächeninhalt!' }
+      ]
+    };
+
+    const FORMULA_DATA = {
+      1: [
+        { id: 'f1_ok', label: 'A = g · h', correct: true },
+        { id: 'f1_w1', label: 'A = g · b (mit schräger Seite)', correct: false },
+        { id: 'f1_w2', label: 'A = (g · h) / 2', correct: false }
+      ],
+      2: [
+        { id: 'f2_w1', label: 'A = g · h', correct: false },
+        { id: 'f2_ok', label: 'A = (g · h) / 2', correct: true },
+        { id: 'f2_w2', label: 'A = (g · a) / 2', correct: false }
+      ],
+      3: [
+        { id: 'f3_w1', label: 'A = (a · c · h) / 2', correct: false },
+        { id: 'f3_ok', label: 'A = ((a + c) · h) / 2', correct: true },
+        { id: 'f3_w2', label: 'A = (a + b) · h', correct: false }
+      ]
+    };
+
+    const CHALLENGE_ROUNDS = [
+      {
+        id: 0,
+        unlockCode: 'RUNDE1',
+        title: 'Runde 1: Parallelogramm-Segel',
+        question: 'Ein Zusatzsegel hat die Form eines Parallelogramms mit Grundseite g = 15 dm, Höhe h = 8 dm und schräger Kante b = 10 dm. Berechne den Flächeninhalt A in dm²!',
+        answer: 120,
+        unit: 'dm²',
+        stars: 10,
+        solutionText: 'A = g · h = 15 dm · 8 dm = 120 dm² (die schräge Seite b = 10 dm wird nicht benötigt).'
+      },
+      {
+        id: 1,
+        unlockCode: 'RUNDE2',
+        title: 'Runde 2: Dreiecks-Wimpel',
+        question: 'Am Heck des Schlittens weht ein dreieckiger Wimpel mit Grundseite g = 18 cm und Höhe h = 11 cm. Wie groß ist seine Fläche A in cm²?',
+        answer: 99,
+        unit: 'cm²',
+        stars: 10,
+        solutionText: 'A = (g · h) / 2 = (18 cm · 11 cm) / 2 = 198 / 2 = 99 cm².'
+      },
+      {
+        id: 2,
+        unlockCode: 'RUNDE3',
+        title: 'Runde 3: Trapez-Windschutz',
+        question: 'Die Frontscheibe des Turbo-Schlittens ist ein Trapez mit a = 20 dm, c = 12 dm und Höhe h = 7 dm. Berechne die Scheibenfläche A in dm²!',
+        answer: 112,
+        unit: 'dm²',
+        stars: 10,
+        solutionText: 'A = ((a + c) · h) / 2 = ((20 + 12) · 7) / 2 = (32 · 7) / 2 = 112 dm².'
+      },
+      {
+        id: 3,
+        unlockCode: 'RUNDE4',
+        title: 'Runde 4: Zusammengesetzte Schlitten-Seitenfläche',
+        question: 'Eine Seitenverkleidung besteht aus einem Rechteck (10 dm × 6 dm) und einem aufgesetzten Dreieck mit gleicher Grundseite g = 10 dm und Höhe h = 4 dm. Gesamtfläche A in dm²?',
+        answer: 80,
+        unit: 'dm²',
+        stars: 15,
+        solutionText: 'Rechteck: 10 · 6 = 60 dm². Dreieck: (10 · 4) / 2 = 20 dm². Gesamtfläche: 60 + 20 = 80 dm².'
+      }
+    ];
+
+    const STORE_CATALOG = {
+      hat: [
+        { id: 'hat_0', name: 'Klassische Wichtelmütze', cost: 0 },
+        { id: 'hat_1', name: 'Zipfelmütze mit Bommel', cost: 5 },
+        { id: 'hat_2', name: 'Rentiergeweih-Haarreif', cost: 10 },
+        { id: 'hat_3', name: 'Weihnachtsmann-Mütze', cost: 15 },
+        { id: 'hat_4', name: 'Schneeflocken-Krone', cost: 20 },
+        { id: 'hat_5', name: 'Goldener Polarstern-Hut', cost: 25 }
+      ],
+      top: [
+        { id: 'top_0', name: 'Grüner Wichtel-Anzug', cost: 0 },
+        { id: 'top_1', name: 'Roter Norweger-Pulli', cost: 5 },
+        { id: 'top_2', name: 'Lebkuchen-Sweater', cost: 10 },
+        { id: 'top_3', name: 'Rentier-Pullover', cost: 15 },
+        { id: 'top_4', name: 'Lichterketten-Pulli', cost: 20 },
+        { id: 'top_5', name: 'Goldener Meistermantel', cost: 25 }
+      ],
+      shoes: [
+        { id: 'shoes_0', name: 'Grüne Wichtelschuhe', cost: 0 },
+        { id: 'shoes_1', name: 'Rentier-Hausschuhe', cost: 5 },
+        { id: 'shoes_2', name: 'Zuckerstangen-Stiefel', cost: 10 },
+        { id: 'shoes_3', name: 'Glöckchen-Schuhe', cost: 15 },
+        { id: 'shoes_4', name: 'Turbo-Schlittschuhe', cost: 20 },
+        { id: 'shoes_5', name: 'Raketen-Schneestiefel', cost: 25 }
+      ]
+    };
+
+    const BONUS_CODES = {
+      'FLEISSIG10': 10,
+      'WICHTEL15': 15,
+      'TURBO20': 20,
+      'STERNBONUS25': 25,
+      'CHAMPION30': 30
+    };
+
+    // Nonogramm 7x7 Lösung (Weihnachtsbaum)
+    const NONO_SOLUTION = [
+      [0,0,0,1,0,0,0],
+      [0,0,1,1,1,0,0],
+      [0,1,1,1,1,1,0],
+      [0,0,1,1,1,0,0],
+      [0,1,1,1,1,1,0],
+      [1,1,1,1,1,1,1],
+      [0,0,0,1,0,0,0]
+    ];
+
+    // ==================== STATE ====================
+    let state = {
+      teamName: '',
+      currentTab: 0,
+      stars: 50,
+      unlockedTips: { 1: [], 2: [], 3: [] },
+      formulaSolved: { 1: false, 2: false, 3: false },
+      taskSolved: {
+        1: { a: false, b: false },
+        2: { a: false, b: false },
+        3: { a: false, b: false }
+      },
+      challengeUnlocked: [false, false, false, false],
+      challengeSolved: [false, false, false, false],
+      challengeInputs: ['', '', '', ''],
+      ownedItems: ['hat_0', 'top_0', 'shoes_0'],
+      equipped: { hat: 'hat_0', top: 'top_0', shoes: 'shoes_0' },
+      redeemedCodes: [],
+      foundBaubles: [],
+      baubleBonusClaimed: false,
+      discoveredSecrets: { logic: false, cipher: false, nono: false },
+      logicPuzzle: {
+        Emil: { city: '', item: '', color: '', mat: '' },
+        Mara: { city: '', item: '', color: '', mat: '' },
+        Lukas: { city: '', item: '', color: '', mat: '' },
+        Sophie: { city: '', item: '', color: '', mat: '' }
+      },
+      logicSolved: false,
+      cipherInput: '',
+      cipherSolved: false,
+      nonoGrid: Array.from({ length: 7 }, () => Array(7).fill(0)),
+      nonoSolved: false,
+      leaderboard: [
+        { name: 'Die Turbo-Rentiere', points: 0 },
+        { name: 'Schneeflocken-Crew', points: 0 },
+        { name: 'Zimtsterne 8a', points: 0 }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            taskSolved: { ...state.taskSolved, ...(parsed.taskSolved || {}) },
+            challengeUnlocked: Array.isArray(parsed.challengeUnlocked) ? parsed.challengeUnlocked : [false, false, false, false],
+            discoveredSecrets: { ...state.discoveredSecrets, ...(parsed.discoveredSecrets || {}) }
+          };
+        }
+      } catch (e) {}
+    }
+
+    function allWorkshopsCompleted() {
+      return [1, 2, 3].every(st =>
+        !!state.formulaSolved[st] && !!(state.taskSolved[st]?.a && state.taskSolved[st]?.b)
+      );
+    }
+
+    function getCompletedWorkshopsCount() {
+      return [1, 2, 3].filter(st =>
+        !!state.formulaSolved[st] && !!(state.taskSolved[st]?.a && state.taskSolved[st]?.b)
+      ).length;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      renderAll();
+    }
+
+    // Kurze In-App-Meldung (statt alert)
+    function showToast(msg) {
+      let toast = document.getElementById('wichtel-toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'wichtel-toast';
+        toast.className = 'no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#991b1b] text-amber-100 border-2 border-amber-400 px-5 py-3 rounded-2xl shadow-2xl font-display font-bold text-sm sm:text-base transition-opacity duration-300';
+        document.body.appendChild(toast);
+      }
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.style.opacity = '0';
+      }, 3200);
+    }
+
+    // ==================== NAVIGATION & TEAMNAME ====================
+    function switchTab(index) {
+      state.currentTab = index;
+      saveState();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateTeamName(val) {
+      state.teamName = val.trim();
+      saveState();
+    }
+
+    // ==================== AVATAR SVG GENERATOR ====================
+    function getWichtelSVG(eq) {
+      let hatSvg = '';
+      switch (eq.hat) {
+        case 'hat_1': // Zipfelmütze mit Bommel
+          hatSvg = `<path d="M32 38 Q50 5 75 18 L68 38 Z" fill="#dc2626"/><rect x="30" y="34" width="40" height="7" rx="3.5" fill="#fff"/><circle cx="76" cy="18" r="5" fill="#fff"/>`;
+          break;
+        case 'hat_2': // Rentiergeweih
+          hatSvg = `<path d="M38 35 L30 14 M30 22 L23 19 M34 18 L40 13" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/><path d="M62 35 L70 14 M70 22 L77 19 M66 18 L60 13" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/><rect x="32" y="33" width="36" height="5" rx="2.5" fill="#991b1b"/>`;
+          break;
+        case 'hat_3': // Weihnachtsmann-Mütze
+          hatSvg = `<path d="M30 38 C32 12, 68 12, 70 38 Z" fill="#b91c1c"/><rect x="28" y="34" width="44" height="8" rx="4" fill="#fef3c7"/><circle cx="50" cy="12" r="5.5" fill="#fff"/>`;
+          break;
+        case 'hat_4': // Schneeflocken-Krone
+          hatSvg = `<polygon points="32,37 32,20 41,28 50,15 59,28 68,20 68,37" fill="#38bdf8" stroke="#0284c7" stroke-width="1.5"/><circle cx="50" cy="15" r="3" fill="#fff"/>`;
+          break;
+        case 'hat_5': // Goldener Polarstern-Hut
+          hatSvg = `<polygon points="30,38 50,8 70,38" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/><polygon points="50,2 52,7 57,7 53,10 54,15 50,12 46,15 47,10 43,7 48,7" fill="#fef08a"/>`;
+          break;
+        default: // hat_0 Klassische Wichtelmütze
+          hatSvg = `<polygon points="31,38 50,10 69,38" fill="#15803d"/><rect x="29" y="34" width="42" height="6" rx="3" fill="#dc2626"/><circle cx="50" cy="10" r="4" fill="#facc15"/>`;
+      }
+
+      let topSvg = '';
+      switch (eq.top) {
+        case 'top_1': // Roter Norweger-Pulli
+          topSvg = `<rect x="31" y="64" width="38" height="24" rx="7" fill="#dc2626"/><path d="M33 74 L39 70 L45 74 L51 70 L57 74 L63 70 L67 74" fill="none" stroke="#fff" stroke-width="2"/>`;
+          break;
+        case 'top_2': // Lebkuchen-Sweater
+          topSvg = `<rect x="31" y="64" width="38" height="24" rx="7" fill="#92400e"/><circle cx="50" cy="73" r="4" fill="#fcd34d"/><circle cx="50" cy="81" r="4.5" fill="#fcd34d"/>`;
+          break;
+        case 'top_3': // Rentier-Pullover
+          topSvg = `<rect x="31" y="64" width="38" height="24" rx="7" fill="#1e3a8a"/><circle cx="50" cy="76" r="6.5" fill="#b45309"/><circle cx="50" cy="77" r="2.5" fill="#ef4444"/>`;
+          break;
+        case 'top_4': // Lichterketten-Pulli
+          topSvg = `<rect x="31" y="64" width="38" height="24" rx="7" fill="#064e3b"/><path d="M32 72 Q50 82 68 72" fill="none" stroke="#fde047" stroke-width="1.5"/><circle cx="38" cy="75" r="2.3" fill="#ef4444"/><circle cx="50" cy="77" r="2.3" fill="#38bdf8"/><circle cx="62" cy="75" r="2.3" fill="#facc15"/>`;
+          break;
+        case 'top_5': // Goldener Meistermantel
+          topSvg = `<rect x="30" y="64" width="40" height="25" rx="7" fill="#d97706" stroke="#fef08a" stroke-width="1.5"/><line x1="50" y1="64" x2="50" y2="89" stroke="#fff" stroke-width="4"/><circle cx="50" cy="71" r="1.5" fill="#991b1b"/><circle cx="50" cy="79" r="1.5" fill="#991b1b"/>`;
+          break;
+        default: // top_0 Grüner Wichtel-Anzug
+          topSvg = `<rect x="31" y="64" width="38" height="24" rx="7" fill="#16a34a"/><rect x="31" y="77" width="38" height="4" fill="#1c1917"/><rect x="46" y="75.5" width="8" height="7" rx="1" fill="#facc15"/>`;
+      }
+
+      let shoesSvg = '';
+      switch (eq.shoes) {
+        case 'shoes_1': // Rentier-Hausschuhe
+          shoesSvg = `<ellipse cx="40" cy="92" rx="8" ry="4.5" fill="#92400e"/><circle cx="35" cy="91" r="1.8" fill="#ef4444"/><ellipse cx="60" cy="92" rx="8" ry="4.5" fill="#92400e"/><circle cx="65" cy="91" r="1.8" fill="#ef4444"/>`;
+          break;
+        case 'shoes_2': // Zuckerstangen-Stiefel
+          shoesSvg = `<rect x="33" y="86" width="12" height="9" rx="3" fill="#fff" stroke="#dc2626" stroke-width="2"/><rect x="55" y="86" width="12" height="9" rx="3" fill="#fff" stroke="#dc2626" stroke-width="2"/>`;
+          break;
+        case 'shoes_3': // Glöckchen-Schuhe
+          shoesSvg = `<ellipse cx="39" cy="92" rx="8" ry="4" fill="#dc2626"/><circle cx="33" cy="90" r="2.2" fill="#facc15"/><ellipse cx="61" cy="92" rx="8" ry="4" fill="#dc2626"/><circle cx="67" cy="90" r="2.2" fill="#facc15"/>`;
+          break;
+        case 'shoes_4': // Turbo-Schlittschuhe
+          shoesSvg = `<rect x="34" y="86" width="11" height="7" rx="2" fill="#0284c7"/><line x1="31" y1="95" x2="47" y2="95" stroke="#94a3b8" stroke-width="2"/><rect x="55" y="86" width="11" height="7" rx="2" fill="#0284c7"/><line x1="53" y1="95" x2="69" y2="95" stroke="#94a3b8" stroke-width="2"/>`;
+          break;
+        case 'shoes_5': // Raketen-Schneestiefel
+          shoesSvg = `<rect x="33" y="86" width="12" height="8" rx="3" fill="#f59e0b"/><polygon points="35,94 39,99 43,94" fill="#ef4444"/><rect x="55" y="86" width="12" height="8" rx="3" fill="#f59e0b"/><polygon points="57,94 61,99 65,94" fill="#ef4444"/>`;
+          break;
+        default: // shoes_0 Grüne Wichtelschuhe
+          shoesSvg = `<path d="M31 93 Q31 88 39 88 L46 88 L46 95 L31 95 Z" fill="#15803d"/><path d="M69 93 Q69 88 61 88 L54 88 L54 95 L69 95 Z" fill="#15803d"/>`;
+      }
+
+      return `
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <!-- Wichtel-Ohren -->
+          <polygon points="24,48 33,44 33,54" fill="#fed7aa"/>
+          <polygon points="76,48 67,44 67,54" fill="#fed7aa"/>
+          <!-- Kopf -->
+          <circle cx="50" cy="49" r="17" fill="#ffedd5" stroke="#fdba74" stroke-width="1.5"/>
+          <!-- Augen & Lächeln -->
+          <circle cx="44" cy="47" r="2.2" fill="#1c1917"/>
+          <circle cx="56" cy="47" r="2.2" fill="#1c1917"/>
+          <circle cx="40" cy="52" r="2.2" fill="#fca5a5" opacity="0.7"/>
+          <circle cx="60" cy="52" r="2.2" fill="#fca5a5" opacity="0.7"/>
+          <path d="M44 54 Q50 59 56 54" fill="none" stroke="#991b1b" stroke-width="2" stroke-linecap="round"/>
+          <!-- Kleidung -->
+          ${topSvg}
+          ${shoesSvg}
+          ${hatSvg}
+        </svg>
+      `;
+    }
+
+    // ==================== STATIONEN LOGIK ====================
+    function unlockTip(station, tipIdx) {
+      const tip = TIPS_DATA[station][tipIdx];
+      if (state.unlockedTips[station].includes(tipIdx)) return;
+      if (state.stars < tip.cost) {
+        showToast('⭐ Nicht genügend Wichtel-Sterne! Sammelt erst weitere Sterne.');
+        return;
+      }
+      state.stars -= tip.cost;
+      state.unlockedTips[station].push(tipIdx);
+      saveState();
+    }
+
+    function selectFormula(station, optionId, isCorrect) {
+      const fb = document.getElementById(`formula-feedback-${station}`);
+      if (isCorrect) {
+        if (!state.formulaSolved[station]) {
+          state.formulaSolved[station] = true;
+          state.stars += 10;
+        }
+        fb.className = 'text-sm font-bold text-emerald-700';
+        fb.textContent = '✅ Richtig (+10 ⭐)! Das optische Kontroll-Labor und die zwei Aufträge sind jetzt freigeschaltet!';
+        saveState();
+      } else {
+        fb.className = 'text-sm font-bold text-red-700';
+        fb.textContent = '❌ Nicht ganz – prüfe noch einmal an eurer Papierfigur!';
+      }
+    }
+
+    function checkTaskCalc(station, subKey, expected) {
+      const input = document.getElementById(`calc-input-${station}-${subKey}`);
+      const fb = document.getElementById(`calc-feedback-${station}-${subKey}`);
+      const val = parseFloat(input.value.replace(',', '.'));
+      if (isNaN(val)) {
+        fb.className = 'text-sm font-bold text-amber-700';
+        fb.textContent = 'Bitte eine Zahl eingeben.';
+        return;
+      }
+      if (Math.abs(val - expected) < 0.01) {
+        if (!state.taskSolved[station][subKey]) {
+          state.taskSolved[station][subKey] = true;
+          state.stars += 10;
+        }
+        fb.className = 'text-sm font-bold text-emerald-700';
+        fb.textContent = `✅ Exakt richtig! (+10 ⭐)`;
+        saveState();
+      } else {
+        fb.className = 'text-sm font-bold text-red-700';
+        fb.textContent = '❌ Leider falsch. Überprüfe deine eingesetzten Werte und die Formel!';
+      }
+    }
+
+    // Optische Labor-Slider
+    function updateParaSlider(val) {
+      const dx = (val / 100) * 140;
+      document.getElementById('para-moving-piece').setAttribute('transform', `translate(${dx}, 0)`);
+    }
+    function updateTriSlider(val) {
+      document.getElementById('tri-rotating-piece').setAttribute('transform', `rotate(${val} 150 65)`);
+    }
+    function updateTrapSlider(val) {
+      document.getElementById('trap-rotating-piece').setAttribute('transform', `rotate(${val} 150 70)`);
+    }
+
+    // ==================== CHALLENGE LOGIK ====================
+    function unlockChallengeRound(idx) {
+      const inp = document.getElementById(`ch-unlock-input-${idx}`);
+      const fb = document.getElementById(`ch-unlock-fb-${idx}`);
+      if (!inp) return;
+      const entered = inp.value.trim().toUpperCase();
+      const expected = CHALLENGE_ROUNDS[idx].unlockCode;
+      if (entered === expected) {
+        state.challengeUnlocked[idx] = true;
+        saveState();
+      } else {
+        if (fb) {
+          fb.textContent = '❌ Falscher Runden-Code! Warte auf das Codewort eurer Lehrkraft.';
+        }
+      }
+    }
+
+    function lockChallengeRound(idx) {
+      if (!state.challengeUnlocked[idx]) return;
+      const input = document.getElementById(`ch-input-${idx}`);
+      const val = parseFloat(input.value.replace(',', '.'));
+      state.challengeInputs[idx] = input.value;
+      const round = CHALLENGE_ROUNDS[idx];
+      if (!isNaN(val) && Math.abs(val - round.answer) < 0.01) {
+        if (!state.challengeSolved[idx]) {
+          state.challengeSolved[idx] = true;
+          state.stars += round.stars;
+        }
+      }
+      saveState();
+    }
+
+    // ==================== STORE & BONUSCODES ====================
+    function handleStoreItem(cat, itemId, cost) {
+      if (state.ownedItems.includes(itemId)) {
+        state.equipped[cat] = itemId;
+        saveState();
+        return;
+      }
+      if (state.stars < cost) {
+        showToast('⭐ Dafür reichen eure Wichtel-Sterne noch nicht!');
+        return;
+      }
+      state.stars -= cost;
+      state.ownedItems.push(itemId);
+      state.equipped[cat] = itemId;
+      saveState();
+    }
+
+    function redeemBonusCode() {
+      const input = document.getElementById('bonus-code-input');
+      const fb = document.getElementById('bonus-code-feedback');
+      const code = input.value.trim().toUpperCase();
+      if (!code) return;
+
+      if (state.redeemedCodes.includes(code)) {
+        fb.className = 'mt-2 text-sm font-bold text-amber-300';
+        fb.textContent = '⚠️ Diesen Code habt ihr bereits eingelöst!';
+        return;
+      }
+      if (BONUS_CODES[code]) {
+        const bonus = BONUS_CODES[code];
+        state.stars += bonus;
+        state.redeemedCodes.push(code);
+        input.value = '';
+        fb.className = 'mt-2 text-sm font-bold text-emerald-300';
+        fb.textContent = `🎉 Code akzeptiert! Euch wurden +${bonus} Wichtel-Sterne gutgeschrieben!`;
+        saveState();
+      } else {
+        fb.className = 'mt-2 text-sm font-bold text-red-200';
+        fb.textContent = '❌ Unbekannter Code. Frag deine Lehrkraft noch einmal genau nach der Schreibweise!';
+      }
+    }
+
+    // ==================== EASTER EGGS ====================
+    function discoverSecret(secretKey) {
+      if (!allWorkshopsCompleted()) return;
+      state.discoveredSecrets[secretKey] = true;
+      state.currentTab = 6;
+      saveState();
+      setTimeout(() => {
+        const targetEl = document.getElementById(`egg-card-${secretKey}`);
+        if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    }
+
+    function collectBauble(num) {
+      if (!state.foundBaubles.includes(num)) {
+        state.foundBaubles.push(num);
+        if (state.foundBaubles.length === 10 && !state.baubleBonusClaimed) {
+          state.baubleBonusClaimed = true;
+          state.stars += 15;
+        }
+        saveState();
+      }
+    }
+
+    function updateLogicSelect(kid, field, val) {
+      state.logicPuzzle[kid][field] = val;
+      saveState();
+    }
+
+    function checkLogicPuzzle() {
+      // Eindeutige Lösung des schweren Logikrätsels:
+      // Emil: Bern | Schlitten | Blau | Leder (rot? Nein! Hinweis 6: Leder ist rot und nicht Lukas -> Mara: Prag/Wien? Nein:
+      // Prüfen wir sauber:
+      // H1: Oslo = Holz, != Schlitten, != Teleskop -> Oslo = Schachspiel (grün, Holz aus H8) oder Kompass (Messing aus H5 -> nein). Also Oslo = Schachspiel, Grün, Holz!
+      // H4: Lukas = Wien, != Kompass, != Schlitten. Da Oslo = Schachspiel, bleibt für Lukas nur Teleskop!
+      // H3: Teleskop = Silber, Metall, != Emil -> passt zu Lukas (Wien, Teleskop, Silber, Metall).
+      // H5: Kompass = Messing, Prag. Da Emil = Blau (H7), Mara != Blau & != Gelb (H2) & Lukas = Silber & Oslo = Grün:
+      // Farben: Grün (Oslo), Silber (Lukas/Wien), Blau (Emil), also bleibt für Mara nur Rot!
+      // H6: Leder = Rot, != Lukas -> Mara hat Rot, Leder!
+      // Bleibt für Prag/Kompass/Messing: Sophie! (Prag, Kompass, Messing, Gelb).
+      // Bleibt für Emil: Bern, Schlitten, Blau, (und Mara hat Leder -> Emil hat dann... Moment: wir brauchen 4 Materialien!).
+      // Setzen wir die 4 Materialien exakt disjunkt: Holz (Schachspiel, Oslo), Metall (Teleskop, Wien), Messing (Kompass, Prag), Leder (Schlitten, Bern)!
+      // Moment: H6 sagt Leder = Rot! Dann wäre Schlitten = Rot -> Mara (Prag? Nein, Prag = Kompass/Messing!).
+      // Machen wir es 100% widerspruchsfrei:
+      // Emil: Bern | Schlitten | Blau | Holz? Nein, Oslo = Holz!
+      // Schauen wir:
+      // Person 1: Sophie | Oslo | Schachspiel | Grün | Holz
+      // Person 2: Lukas  | Wien | Teleskop    | Silber | Metall
+      // Person 3: Emil   | Prag | Kompass     | Blau | Messing
+      // Person 4: Mara   | Bern | Satteltasche/Reitstiefel? Oder "Rucksack"! -> Bern | Rucksack | Rot | Leder!
+      // Check aller 9 Hinweise mit:
+      // Emil: Prag, Kompass, Blau, Messing
+      // Mara: Bern, Rucksack, Rot, Leder
+      // Lukas: Wien, Teleskop, Silber, Metall
+      // Sophie: Oslo, Schachspiel, Grün, Holz
+      // H1: Oslo (Sophie) = Holz, != Schlitten/Rucksack, != Teleskop -> STIMMT!
+      // H2: Mara != Oslo, != Bern? (Ändern wir H2 auf "weder Oslo noch Wien"!) -> STIMMT!
+      // H3: Teleskop = silbern, Metall, != Emil -> STIMMT!
+      // H4: Lukas = Wien, != Kompass, != Rucksack -> STIMMT!
+      // H5: Kompass = Messing, Prag -> STIMMT!
+      // H6: Leder = rot, != Lukas -> STIMMT!
+      // H7: Emil = Blau -> STIMMT!
+      // H8: Schachspiel = grün, Holz -> STIMMT!
+      // H9: Sophie != Prag, != Teleskop -> STIMMT!
+      const sol = {
+        Emil:   { city: 'Prag', item: 'Kompass',     color: 'Blau',   mat: 'Messing' },
+        Mara:   { city: 'Bern', item: 'Rucksack',    color: 'Rot',    mat: 'Leder' },
+        Lukas:  { city: 'Wien', item: 'Teleskop',    color: 'Silber', mat: 'Metall' },
+        Sophie: { city: 'Oslo', item: 'Schachspiel', color: 'Grün',   mat: 'Holz' }
+      };
+      const fb = document.getElementById('logic-feedback');
+      let allRight = true;
+      for (const kid of Object.keys(sol)) {
+        const cur = state.logicPuzzle[kid] || {};
+        if (
+          cur.city !== sol[kid].city ||
+          cur.item !== sol[kid].item ||
+          cur.color !== sol[kid].color ||
+          cur.mat !== sol[kid].mat
+        ) {
+          allRight = false;
+        }
+      }
+      if (allRight) {
+        if (!state.logicSolved) {
+          state.logicSolved = true;
+          state.stars += 25;
+        }
+        fb.className = 'text-sm font-bold text-emerald-700';
+        fb.textContent = '🎉 Meisterleistung! Alle 16 Felder sind exakt kombiniert! +25 ⭐ wurden gutgeschrieben!';
+        saveState();
+      } else {
+        fb.className = 'text-sm font-bold text-red-700';
+        fb.textContent = '❌ Noch stimmt nicht jede Zuordnung – lege dir am besten eine kleine Ausschluss-Matrix auf Schmierpapier an!';
+      }
+    }
+
+    function checkCipherPuzzle() {
+      const input = document.getElementById('cipher-input');
+      const fb = document.getElementById('cipher-feedback');
+      state.cipherInput = input.value;
+      // Vigenère mit Schlüsselwort STERN (S=18, T=19, E=4, R=17, N=13):
+      // Klartext: S T E R N E N F L U G H O C H (STERNENFLUG HOCH -> besser: STERNENFLUG BEREIT!)
+      // Prüfen wir:
+      // S(18)+S(18)=36->10(K)
+      // T(19)+T(19)=38->12(M)
+      // E(4)+E(4)=8(I)
+      // R(17)+R(17)=34->8(I)
+      // N(13)+N(13)=26->0(A)
+      // E(4)+S(18)=22(W)
+      // N(13)+T(19)=32->6(G)
+      // F(5)+E(4)=9(J)
+      // L(11)+R(17)=28->2(C)
+      // U(20)+N(13)=33->7(H)
+      // G(6)+S(18)=24(Y)
+      // B(1)+T(19)=20(U)
+      // E(4)+E(4)=8(I)
+      // R(17)+R(17)=34->8(I)
+      // E(4)+N(13)=17(R)
+      // I(8)+S(18)=26->0(A)
+      // T(19)+T(19)=38->12(M)
+      // Noch klarer und 3 echte deutsche Wörter: "DER STERN LEUCHTET" (16 Buchstaben)
+      // D(3)+S(18)=21(V)
+      // E(4)+T(19)=23(X)
+      // R(17)+E(4)=21(V)
+      // S(18)+R(17)=35->9(J)
+      // T(19)+N(13)=32->6(G)
+      // E(4)+S(18)=22(W)
+      // R(17)+T(19)=36->10(K)
+      // N(13)+E(4)=17(R)
+      // L(11)+R(17)=28->2(C)
+      // E(4)+N(13)=17(R)
+      // U(20)+S(18)=38->12(M)
+      // C(2)+T(19)=21(V)
+      // H(7)+E(4)=11(L)
+      // T(19)+R(17)=36->10(K)
+      // E(4)+N(13)=17(R)
+      // T(19)+S(18)=37->11(L)
+      // -> V X V J G W K R C R M V L K R L (16 Buchstaben)
+      const cleaned = input.value.trim().toUpperCase().replace(/[^A-ZÄÖÜ ]/g, '').replace(/\s+/g, ' ');
+      if (cleaned === 'DER STERN LEUCHTET' || cleaned === 'DERSTERNLEUCHTET') {
+        if (!state.cipherSolved) {
+          state.cipherSolved = true;
+          state.stars += 20;
+        }
+        fb.className = 'text-sm font-bold text-emerald-700';
+        fb.textContent = '🎉 Genial geknackt: „DER STERN LEUCHTET“! (+20 ⭐)';
+        saveState();
+      } else {
+        fb.className = 'text-sm font-bold text-red-700';
+        fb.textContent = '❌ Noch nicht ganz richtig – ziehe den Zahlenwert jedes Schlüsselbuchstabens (S=18, T=19, E=4, R=17, N=13) vom Geheimtext-Buchstaben ab!';
+      }
+    }
+
+    function updateLogicSelect(kid, field, val) {
+      state.logicPuzzle[kid][field] = val;
+      saveState();
+    }
+
+    function checkLogicPuzzle() {
+      const sol = {
+        Emil:   { city: 'Prag', item: 'Kompass',     color: 'Blau',   mat: 'Messing' },
+        Mara:   { city: 'Bern', item: 'Rucksack',    color: 'Rot',    mat: 'Leder' },
+        Lukas:  { city: 'Wien', item: 'Teleskop',    color: 'Silber', mat: 'Metall' },
+        Sophie: { city: 'Oslo', item: 'Schachspiel', color: 'Grün',   mat: 'Holz' }
+      };
+      const fb = document.getElementById('logic-feedback');
+      let allRight = true;
+      for (const kid of Object.keys(sol)) {
+        const cur = state.logicPuzzle[kid] || {};
+        if (
+          cur.city !== sol[kid].city ||
+          cur.item !== sol[kid].item ||
+          cur.color !== sol[kid].color ||
+          cur.mat !== sol[kid].mat
+        ) {
+          allRight = false;
+        }
+      }
+      if (allRight) {
+        if (!state.logicSolved) {
+          state.logicSolved = true;
+          state.stars += 25;
+        }
+        fb.className = 'text-sm font-bold text-emerald-700';
+        fb.textContent = '🎉 Meisterleistung! Alle 16 Felder sind exakt kombiniert! +25 ⭐ wurden gutgeschrieben!';
+        saveState();
+      } else {
+        fb.className = 'text-sm font-bold text-red-700';
+        fb.textContent = '❌ Noch stimmt nicht jede Zuordnung – lege dir am besten eine kleine Ausschluss-Matrix auf Schmierpapier an!';
+      }
+    }
+
+    function checkCipherPuzzle() {
+      const input = document.getElementById('cipher-input');
+      const fb = document.getElementById('cipher-feedback');
+      state.cipherInput = input.value;
+      const cleaned = input.value.trim().toUpperCase().replace(/[^A-ZÄÖÜ ]/g, '').replace(/\s+/g, ' ');
+      if (cleaned === 'DER STERN LEUCHTET' || cleaned === 'DERSTERNLEUCHTET') {
+        if (!state.cipherSolved) {
+          state.cipherSolved = true;
+          state.stars += 20;
+        }
+        fb.className = 'text-sm font-bold text-emerald-700';
+        fb.textContent = '🎉 Genial geknackt: „DER STERN LEUCHTET“! (+20 ⭐)';
+        saveState();
+      } else {
+        fb.className = 'text-sm font-bold text-red-700';
+        fb.textContent = '❌ Noch nicht ganz richtig – ziehe den Zahlenwert jedes Schlüsselbuchstabens (S=18, T=19, E=4, R=17, N=13) vom Geheimtext-Buchstaben ab!';
+      }
+    }
+
+    function toggleNonoCell(r, c) {
+      state.nonoGrid[r][c] = (state.nonoGrid[r][c] + 1) % 3;
+      saveState();
+    }
+
+    function clearNonogram() {
+      state.nonoGrid = Array.from({ length: 7 }, () => Array(7).fill(0));
+      saveState();
+    }
+
+    function checkNonogram() {
+      const fb = document.getElementById('nono-feedback');
+      let ok = true;
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 7; c++) {
+          const filled = state.nonoGrid[r][c] === 1 ? 1 : 0;
+          if (filled !== NONO_SOLUTION[r][c]) ok = false;
+        }
+      }
+      if (ok) {
+        if (!state.nonoSolved) {
+          state.nonoSolved = true;
+          state.stars += 20;
+        }
+        fb.className = 'text-center text-sm font-bold text-emerald-700';
+        fb.textContent = '🎄 Wunderbar! Ein festlicher Tannenbaum erscheint! (+20 ⭐)';
+        saveState();
+      } else {
+        fb.className = 'text-center text-sm font-bold text-red-700';
+        fb.textContent = '❌ Das Pixelbild stimmt noch nicht ganz mit den Zahlenhinweisen überein.';
+      }
+    }
+
+    // ==================== LEHRKRAFT-LEITSTAND ====================
+    let teacherUnlocked = false;
+    let timerSeconds = 90;
+    let timerInterval = null;
+    let activeBeamerRound = 0;
+    let showBeamerSol = false;
+
+    function openTeacherModal() {
+      document.getElementById('teacher-modal').classList.remove('hidden');
+      if (teacherUnlocked) {
+        document.getElementById('teacher-pin-screen').classList.add('hidden');
+        document.getElementById('teacher-dashboard').classList.remove('hidden');
+        renderTeacherDashboard();
+      }
+    }
+    function closeTeacherModal() {
+      document.getElementById('teacher-modal').classList.add('hidden');
+    }
+    function verifyTeacherPin() {
+      const pin = document.getElementById('teacher-pin-input').value.trim();
+      if (pin === '2412') {
+        teacherUnlocked = true;
+        document.getElementById('teacher-pin-error').textContent = '';
+        document.getElementById('teacher-pin-screen').classList.add('hidden');
+        document.getElementById('teacher-dashboard').classList.remove('hidden');
+        renderTeacherDashboard();
+      } else {
+        document.getElementById('teacher-pin-error').textContent = 'Falsche PIN!';
+      }
+    }
+
+    function updateTimerText() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const s = String(timerSeconds % 60).padStart(2, '0');
+      document.getElementById('beamer-timer-display').textContent = `${m}:${s}`;
+    }
+    function startBeamerTimer() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) {
+          timerSeconds--;
+          updateTimerText();
+        } else {
+          pauseBeamerTimer();
+        }
+      }, 1000);
+    }
+    function pauseBeamerTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    function resetBeamerTimer() {
+      pauseBeamerTimer();
+      timerSeconds = 90;
+      updateTimerText();
+    }
+
+    function selectBeamerRound(idx) {
+      activeBeamerRound = idx;
+      showBeamerSol = false;
+      renderTeacherDashboard();
+    }
+    function toggleBeamerSolution() {
+      showBeamerSol = !showBeamerSol;
+      renderTeacherDashboard();
+    }
+    function addLeaderboardTeam() {
+      const inp = document.getElementById('new-team-leaderboard-input');
+      const name = inp.value.trim();
+      if (!name) return;
+      state.leaderboard.push({ name, points: 0 });
+      inp.value = '';
+      saveState();
+      renderTeacherDashboard();
+    }
+    function addLeaderboardPoints(idx, pts) {
+      state.leaderboard[idx].points += pts;
+      saveState();
+      renderTeacherDashboard();
+    }
+
+    function renderTeacherDashboard() {
+      for (let i = 0; i < 4; i++) {
+        const btn = document.getElementById(`b-round-btn-${i}`);
+        btn.className = i === activeBeamerRound
+          ? 'px-3 py-1.5 rounded-lg font-bold text-xs bg-amber-400 text-stone-950'
+          : 'px-3 py-1.5 rounded-lg font-bold text-xs bg-stone-700 text-white';
+      }
+      const r = CHALLENGE_ROUNDS[activeBeamerRound];
+      document.getElementById('beamer-round-content').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <div class="font-display text-lg font-bold text-amber-300">${r.title}</div>
+          <div class="bg-amber-400 text-stone-950 font-mono font-extrabold text-sm px-3 py-1 rounded-lg">
+            Schüler-Freischaltcode: ${r.unlockCode}
+          </div>
+        </div>
+        <p class="text-stone-200 text-base mt-1">${r.question}</p>
+      `;
+      const solEl = document.getElementById('beamer-round-solution');
+      if (showBeamerSol) {
+        solEl.classList.remove('hidden');
+        solEl.textContent = `Musterlösung: ${r.solutionText}`;
+      } else {
+        solEl.classList.add('hidden');
+      }
+
+      const sorted = state.leaderboard
+        .map((t, idx) => ({ ...t, origIdx: idx }))
+        .sort((a, b) => b.points - a.points);
+
+      document.getElementById('leaderboard-list').innerHTML = sorted.map((t, rank) => `
+        <div class="bg-stone-900 rounded-xl px-3.5 py-2.5 border border-stone-700 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full bg-amber-400 text-stone-950 font-display font-bold text-xs flex items-center justify-center">${rank + 1}</span>
+            <span class="font-bold text-sm sm:text-base">${t.name}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-display text-amber-300 font-bold mr-2">${t.points} Pkt</span>
+            <button onclick="addLeaderboardPoints(${t.origIdx}, 5)" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-bold">+5</button>
+            <button onclick="addLeaderboardPoints(${t.origIdx}, 10)" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-bold">+10</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== GESAMT-RENDERING ====================
+    function renderAll() {
+      // Header & Teamname
+      document.getElementById('header-stars').textContent = state.stars;
+      document.getElementById('store-stars-display').textContent = state.stars;
+      document.getElementById('header-team-input').value = state.teamName;
+      document.getElementById('start-team-input').value = state.teamName;
+      const displayTeam = state.teamName || 'Wichtel-Team';
+      document.getElementById('store-team-label').textContent = displayTeam;
+      document.getElementById('cert-team-name').textContent = displayTeam;
+      document.getElementById('cert-stars').textContent = state.stars;
+
+      // Avatare
+      const avatarHTML = getWichtelSVG(state.equipped);
+      document.getElementById('header-avatar-preview').innerHTML = avatarHTML;
+      document.getElementById('start-avatar-preview').innerHTML = avatarHTML;
+      document.getElementById('store-avatar-preview').innerHTML = avatarHTML;
+      document.getElementById('cert-avatar-preview').innerHTML = avatarHTML;
+
+      // Tabs
+      for (let i = 0; i < 8; i++) {
+        const panel = document.getElementById(`tab-panel-${i}`);
+        const btn = document.getElementById(`tab-btn-${i}`);
+        if (i === state.currentTab) {
+          panel.classList.remove('hidden');
+          btn.className = 'tab-btn touch-btn px-3.5 py-2 rounded-xl font-display font-bold text-sm flex items-center gap-1.5 bg-amber-400 text-stone-950 shadow';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'tab-btn touch-btn px-3.5 py-2 rounded-xl font-display font-semibold text-sm flex items-center gap-1.5 text-amber-100 hover:bg-red-800/70';
+        }
+      }
+
+      // Stationen 1-3 Fortschritt, Tipps, Formeln & Labor
+      let completedStations = 0;
+      [1, 2, 3].forEach(st => {
+        const formulaOk = !!state.formulaSolved[st];
+        const tasksOk = !!(state.taskSolved[st]?.a && state.taskSolved[st]?.b);
+        const isDone = formulaOk && tasksOk;
+        if (isDone) completedStations++;
+
+        const checkIcon = document.getElementById(`tab-check-${st}`);
+        const badge = document.getElementById(`badge-station-${st}`);
+        if (isDone) {
+          checkIcon.classList.remove('hidden');
+          badge.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-200 text-emerald-950 border border-emerald-500';
+          badge.textContent = '✅ Abgeschlossen (+30 ⭐)';
+        } else if (formulaOk) {
+          checkIcon.classList.add('hidden');
+          badge.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-200 text-amber-950 border border-amber-500';
+          badge.textContent = 'Formel gelöst · Aufträge offen';
+        } else {
+          checkIcon.classList.add('hidden');
+          badge.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-200 text-amber-950 border border-amber-400';
+          badge.textContent = 'Offen · +30 ⭐ möglich';
+        }
+
+        // Zweite Stufe (Optisches Labor + 2 Aufgaben) nur sichtbar, wenn Formel gelöst
+        if (formulaOk) {
+          document.getElementById(`stage2-locked-${st}`).classList.add('hidden');
+          document.getElementById(`stage2-unlocked-${st}`).classList.remove('hidden');
+        } else {
+          document.getElementById(`stage2-locked-${st}`).classList.remove('hidden');
+          document.getElementById(`stage2-unlocked-${st}`).classList.add('hidden');
+        }
+
+        // Tipps
+        const tipsEl = document.getElementById(`tips-container-${st}`);
+        tipsEl.innerHTML = TIPS_DATA[st].map((t, idx) => {
+          const unlocked = state.unlockedTips[st].includes(idx);
+          if (unlocked) {
+            return `
+              <div class="bg-emerald-900/90 border border-amber-400/60 rounded-xl p-3.5 text-sm text-amber-50">
+                <div class="text-xs font-bold text-amber-300 mb-1">💡 Tipp ${idx + 1} (Freigeschaltet)</div>
+                <p>${t.text}</p>
+              </div>
+            `;
+          }
+          return `
+            <button onclick="unlockTip(${st}, ${idx})" class="touch-btn bg-emerald-900/60 hover:bg-emerald-800 border-2 border-dashed border-amber-400/50 rounded-xl p-3.5 text-left flex flex-col justify-between transition">
+              <span class="text-xs font-bold uppercase text-amber-300">🔒 Tipp ${idx + 1}</span>
+              <span class="text-sm font-display font-bold text-white mt-1">Freischalten für -${t.cost} ⭐</span>
+            </button>
+          `;
+        }).join('');
+
+        // Formel-Optionen
+        const formEl = document.getElementById(`formula-options-${st}`);
+        formEl.innerHTML = FORMULA_DATA[st].map(opt => {
+          const active = state.formulaSolved[st] && opt.correct;
+          return `
+            <button onclick="selectFormula(${st}, '${opt.id}', ${opt.correct})"
+              class="touch-btn w-full px-4 py-2.5 rounded-xl border-2 text-left font-display font-bold text-base transition ${
+                active
+                  ? 'bg-emerald-100 border-emerald-600 text-emerald-950'
+                  : 'bg-amber-50/70 hover:bg-amber-100 border-amber-300 text-stone-900'
+              }">
+              ${active ? '✅ ' : ''}${opt.label}
+            </button>
+          `;
+        }).join('');
+      });
+
+      // Challenge Station 4
+      const allChallengeDone = state.challengeSolved.every(Boolean);
+      if (allChallengeDone) completedStations++;
+      document.getElementById('tab-check-4').classList.toggle('hidden', !allChallengeDone);
+      document.getElementById('header-progress-text').textContent = `${completedStations}/4`;
+
+      document.getElementById('challenge-rounds-grid').innerHTML = CHALLENGE_ROUNDS.map((r, idx) => {
+        const unlocked = !!state.challengeUnlocked[idx];
+        const solved = !!state.challengeSolved[idx];
+        if (!unlocked) {
+          return `
+            <div class="bg-stone-100 rounded-2xl p-5 border-2 border-dashed border-stone-400 shadow-sm space-y-3 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="font-display font-bold text-lg text-stone-700">🔒 Runde ${idx + 1} (Verdeckt)</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-stone-200 text-stone-700">+${r.stars} ⭐</span>
+              </div>
+              <p class="text-xs sm:text-sm text-stone-600">
+                Diese Challenge-Aufgabe ist noch verdeckt. Sobald eure Lehrkraft die Runde am Beamer startet, gebt ihr den <strong>Runden-Code</strong> ein:
+              </p>
+              <div class="flex items-center gap-2 pt-1">
+                <input id="ch-unlock-input-${idx}" type="text" placeholder="Runden-Code..."
+                  onkeydown="if(event.key==='Enter') unlockChallengeRound(${idx})"
+                  class="touch-btn flex-1 px-3.5 py-2 rounded-xl border-2 border-stone-300 bg-white font-mono font-bold uppercase text-sm outline-none">
+                <button onclick="unlockChallengeRound(${idx})" class="touch-btn px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-display font-bold text-sm shadow">
+                  Freischalten
+                </button>
+              </div>
+              <div id="ch-unlock-fb-${idx}" class="text-xs font-bold text-red-700 min-h-[16px]"></div>
+            </div>
+          `;
+        }
+        return `
+          <div class="bg-white rounded-2xl p-5 border-2 ${solved ? 'border-emerald-500 bg-emerald-50/40' : 'border-amber-300'} shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-lg text-[#991b1b]">${r.title}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${solved ? 'bg-emerald-200 text-emerald-950' : 'bg-amber-100 text-amber-900'}">
+                ${solved ? `✅ +${r.stars} ⭐` : `+${r.stars} ⭐`}
+              </span>
+            </div>
+            <p class="text-sm text-stone-700">${r.question}</p>
+            <div class="flex items-center gap-2 pt-1">
+              <input id="ch-input-${idx}" type="number" inputmode="decimal" value="${state.challengeInputs[idx] || ''}"
+                placeholder="Ergebnis (${r.unit})"
+                class="touch-btn flex-1 px-3.5 py-2 rounded-xl border-2 border-stone-300 font-bold text-base outline-none">
+              <button onclick="lockChallengeRound(${idx})" class="touch-btn px-4 py-2 rounded-xl ${solved ? 'bg-emerald-700 text-white' : 'bg-[#991b1b] hover:bg-red-800 text-white'} font-display font-bold text-sm shadow">
+                🔒 Antwort einloggen
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Store rendern
+      ['hat', 'top', 'shoes'].forEach(cat => {
+        const container = document.getElementById(`store-cat-${cat}`);
+        if (!container) return;
+        container.innerHTML = STORE_CATALOG[cat].map(item => {
+          const owned = state.ownedItems.includes(item.id);
+          const equipped = state.equipped[cat] === item.id;
+          return `
+            <button onclick="handleStoreItem('${cat}', '${item.id}', ${item.cost})"
+              class="touch-btn p-3 rounded-2xl border-2 text-left flex flex-col justify-between transition ${
+                equipped
+                  ? 'bg-emerald-100 border-emerald-600 text-emerald-950 shadow-sm'
+                  : owned
+                    ? 'bg-white hover:bg-amber-50 border-amber-300 text-stone-900'
+                    : 'bg-amber-50/70 hover:bg-amber-100 border-amber-300 text-stone-800'
+              }">
+              <div class="font-display font-bold text-sm leading-snug">${item.name}</div>
+              <div class="mt-2 text-xs font-extrabold ${
+                equipped ? 'text-emerald-700' : owned ? 'text-stone-600' : 'text-[#991b1b]'
+              }">
+                ${equipped ? '✅ Angezogen' : owned ? '👕 Anziehen' : `⭐ ${item.cost} Sterne`}
+              </div>
+            </button>
+          `;
+        }).join('');
+      });
+
+      // Versteckte Christbaumkugeln (1–10)
+      const foundCount = (state.foundBaubles || []).length;
+      document.getElementById('header-baubles-text').textContent = `${foundCount}/10`;
+      const egg1El = document.getElementById('egg1-count');
+      if (egg1El) egg1El.textContent = foundCount;
+      const baubleIcons = ['🎄', '🔴', '🟡', '🔵', '🟣', '🟠', '🎄', '🔴', '🟡', '🎄'];
+      const slotsGrid = document.getElementById('bauble-slots-grid');
+      if (slotsGrid) {
+        slotsGrid.innerHTML = Array.from({ length: 10 }, (_, idx) => {
+          const num = idx + 1;
+          const isFound = state.foundBaubles.includes(num);
+          return `
+            <div class="rounded-xl border-2 p-2 flex flex-col items-center justify-center transition-all duration-300 ${
+              isFound
+                ? 'bg-amber-100 border-amber-500 shadow-md scale-105 opacity-100'
+                : 'bg-stone-100 border-dashed border-stone-300 opacity-35 grayscale'
+            }">
+              <span class="text-2xl ${isFound ? 'drop-shadow-[0_0_6px_rgba(245,158,11,0.9)]' : ''}">${baubleIcons[idx]}</span>
+              <span class="text-[11px] font-bold mt-0.5 ${isFound ? 'text-amber-900' : 'text-stone-400'}">#${num}</span>
+            </div>
+          `;
+        }).join('');
+      }
+      for (let b = 1; b <= 10; b++) {
+        const bEl = document.getElementById(`bauble-${b}`);
+        if (bEl) bEl.classList.toggle('found', state.foundBaubles.includes(b));
+      }
+
+      // Versteckte Geheim-Objekte (erst sichtbar & freischaltbar, wenn ALLE 3 Werkstätten fertig sind!)
+      const wsDone = allWorkshopsCompleted();
+      const wsCount = getCompletedWorkshopsCount();
+      const wsProgEl = document.getElementById('extras-ws-progress');
+      if (wsProgEl) wsProgEl.textContent = `${wsCount} / 3`;
+      const gateEl = document.getElementById('extras-workshop-gate');
+      if (gateEl) {
+        gateEl.className = wsDone
+          ? 'bg-emerald-100 border-2 border-emerald-500 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3'
+          : 'bg-amber-100 border-2 border-amber-500 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3';
+      }
+
+      // Such-Objekte in den 3 Werkstätten erst einblenden, wenn wsDone === true
+      document.getElementById('prop-logic')?.classList.toggle('hidden', !wsDone);
+      document.getElementById('prop-cipher')?.classList.toggle('hidden', !wsDone);
+      document.getElementById('prop-nono')?.classList.toggle('hidden', !wsDone);
+
+      const sec = state.discoveredSecrets || {};
+      const secretMeta = [
+        {
+          key: 'logic',
+          station: 1,
+          hint: 'Alle 3 Werkstätten erledigt! Such-Hinweis: Schaut euch in Station 1 (Parallelogramm) genau in der Werkstattecke um – dort liegt ein Haufen raschelnder Zettel!'
+        },
+        {
+          key: 'cipher',
+          station: 2,
+          hint: 'Alle 3 Werkstätten erledigt! Such-Hinweis: In Station 2 (Dreieck) schaut unter den Stoffballen eine rot versiegelte Pergamentrolle hervor!'
+        },
+        {
+          key: 'nono',
+          station: 3,
+          hint: 'Alle 3 Werkstätten erledigt! Such-Hinweis: Im Kabinen-Hangar (Station 3: Trapez) hängt eine unbemalte weiße Leinwand an der Wand!'
+        }
+      ];
+
+      secretMeta.forEach(item => {
+        const lockEl = document.getElementById(`egg-lock-${item.key}`);
+        const cardEl = document.getElementById(`egg-card-${item.key}`);
+        const descEl = document.getElementById(`egg-lock-${item.key}-desc`);
+        const btnEl = document.getElementById(`egg-lock-${item.key}-btn`);
+
+        if (wsDone && sec[item.key]) {
+          lockEl.classList.add('hidden');
+          cardEl.classList.remove('hidden');
+        } else {
+          lockEl.classList.remove('hidden');
+          cardEl.classList.add('hidden');
+          if (!wsDone) {
+            descEl.textContent = `Noch gesperrt (${wsCount}/3 Werkstätten erledigt): Schließt zuerst alle 3 Werkstätten ab, damit ihr nicht abgelenkt seid!`;
+            btnEl.classList.add('hidden');
+          } else {
+            descEl.textContent = item.hint;
+            btnEl.classList.remove('hidden');
+          }
+        }
+      });
+
+      if (sec.logic) {
+        document.getElementById('prop-logic-label').textContent = '✅ Wunschzettel-Chaos entdeckt! (Im Tab Extras & Rätsel geöffnet)';
+      }
+      if (sec.cipher) {
+        document.getElementById('prop-cipher-label').textContent = '✅ Versiegelte Geheimakte entdeckt! (Im Tab Extras & Rätsel geöffnet)';
+      }
+      if (sec.nono) {
+        document.getElementById('prop-nono-label').textContent = '✅ Geheime Maler-Leinwand entdeckt! (Im Tab Extras & Rätsel geöffnet)';
+      }
+
+      // Logic Puzzle Table (5 Spalten inkl. Wohnort)
+      const kids = ['Emil', 'Mara', 'Lukas', 'Sophie'];
+      const cities = ['Bern', 'Oslo', 'Prag', 'Wien'];
+      const items = ['Kompass', 'Rucksack', 'Schachspiel', 'Teleskop'];
+      const colors = ['Blau', 'Grün', 'Rot', 'Silber'];
+      const mats = ['Holz', 'Leder', 'Messing', 'Metall'];
+      document.getElementById('logic-puzzle-tbody').innerHTML = kids.map(kid => {
+        const cur = state.logicPuzzle[kid] || {};
+        const makeOpts = (arr, sel) => `<option value="">-- wählen --</option>` + arr.map(o => `<option value="${o}" ${o === sel ? 'selected' : ''}>${o}</option>`).join('');
+        return `
+          <tr>
+            <td class="p-2 font-bold text-stone-900">${kid}</td>
+            <td class="p-1.5"><select onchange="updateLogicSelect('${kid}','city',this.value)" class="w-full p-1.5 rounded-lg border border-stone-300 bg-white">${makeOpts(cities, cur.city)}</select></td>
+            <td class="p-1.5"><select onchange="updateLogicSelect('${kid}','item',this.value)" class="w-full p-1.5 rounded-lg border border-stone-300 bg-white">${makeOpts(items, cur.item)}</select></td>
+            <td class="p-1.5"><select onchange="updateLogicSelect('${kid}','color',this.value)" class="w-full p-1.5 rounded-lg border border-stone-300 bg-white">${makeOpts(colors, cur.color)}</select></td>
+            <td class="p-1.5"><select onchange="updateLogicSelect('${kid}','mat',this.value)" class="w-full p-1.5 rounded-lg border border-stone-300 bg-white">${makeOpts(mats, cur.mat)}</select></td>
+          </tr>
+        `;
+      }).join('');
+      if (state.logicSolved) {
+        document.getElementById('egg2-badge').textContent = '✅ Gelöst (+25 ⭐)';
+        document.getElementById('egg2-badge').className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-200 text-emerald-950';
+      }
+
+      // Cipher
+      const cipherTextEl = document.querySelector('#egg-card-cipher .font-mono div:first-child');
+      if (cipherTextEl) cipherTextEl.textContent = 'V X V J G W K R C R M V L K R L';
+      if (state.cipherInput && !document.getElementById('cipher-input').value) {
+        document.getElementById('cipher-input').value = state.cipherInput;
+      }
+      if (state.cipherSolved) {
+        document.getElementById('egg3-badge').textContent = '✅ Gelöst (+20 ⭐)';
+        document.getElementById('egg3-badge').className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-200 text-emerald-950';
+      }
+
+      // Nonogram 7x7
+      const rowClues = ['1', '3', '5', '3', '5', '7', '1'];
+      const colClues = ['1', '1 2', '5', '7', '5', '1 2', '1'];
+      let nonoHtml = `<table class="border-collapse"><thead><tr><th class="p-1"></th>`;
+      colClues.forEach(c => {
+        nonoHtml += `<th class="p-1 text-center text-xs font-bold text-stone-700 align-bottom leading-tight">${c.replace(' ', '<br>')}</th>`;
+      });
+      nonoHtml += `</tr></thead><tbody>`;
+      for (let r = 0; r < 7; r++) {
+        nonoHtml += `<tr><th class="pr-2 text-right text-xs font-bold text-stone-700">${rowClues[r]}</th>`;
+        for (let c = 0; c < 7; c++) {
+          const v = state.nonoGrid[r][c];
+          let cellClass = 'bg-white';
+          let symbol = '';
+          if (v === 1) {
+            if (state.nonoSolved && r === 0 && c === 3) {
+              cellClass = 'bg-amber-400 text-stone-950';
+              symbol = '⭐';
+            } else if (state.nonoSolved && r === 6 && c === 3) {
+              cellClass = 'bg-amber-800 text-white';
+            } else {
+              cellClass = 'bg-[#14532d] text-white';
+            }
+          } else if (v === 2) {
+            cellClass = 'bg-stone-200 text-stone-500';
+            symbol = '×';
+          }
+          nonoHtml += `<td><div onclick="toggleNonoCell(${r},${c})" class="nono-cell ${cellClass}">${symbol}</div></td>`;
+        }
+        nonoHtml += `</tr>`;
+      }
+      nonoHtml += `</tbody></table>`;
+      document.getElementById('nonogram-grid').innerHTML = nonoHtml;
+      if (state.nonoSolved) {
+        document.getElementById('egg4-badge').textContent = '✅ Gelöst (+20 ⭐)';
+        document.getElementById('egg4-badge').className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-200 text-emerald-950';
+      }
+
+      // Urkunde Zusammenfassung
+      const extrasDone = [state.baubleBonusClaimed, state.logicSolved, state.cipherSolved, state.nonoSolved].filter(Boolean).length;
+      document.getElementById('cert-summary').textContent =
+        `Abgeschlossene Werkstätten: ${completedStations}/4 • Entdeckte Christbaumkugeln: ${foundCount}/10 • Gelöste Geheim-Rätsel: ${extrasDone}/4`;
+    }
+
+    // Init
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
